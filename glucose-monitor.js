@@ -87,7 +87,8 @@
       const nightMuted = inNightWindow() && !(CFG.allowLowAtNight && (level.key === "very-low" || level.key === "low"));
       const muted = remaining() > 0 || nightMuted;
       if (force || (!muted && changed && cooldownDone)) {
-        if (level.msg) speak(level.msg);
+        const numberSpeech = reading.label === "낮음" ? "혈당은 낮음입니다." : "현재 혈당은 " + reading.label + "입니다.";
+        speak(level.msg ? numberSpeech + " " + level.msg : numberSpeech);
         lastSpokenAt = now;
       }
       lastKey = level.key;
