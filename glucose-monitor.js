@@ -63,7 +63,7 @@
           if (n >= 40 && n <= 400) candidates.push({ value: n, label: String(n) });
         } else if (value === "HIGH" || value === "높음") {
           candidates.push({ value: 400, label: "400+" });
-        } else if (value === "LOW" || value === "낮음") {
+        } else if (value.toUpperCase() === "LOW" || value === "낮음") {
           candidates.push({ value: 40, label: "낮음" });
         }
       }
