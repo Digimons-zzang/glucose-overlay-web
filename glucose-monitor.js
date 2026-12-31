@@ -64,7 +64,7 @@
         } else if (value === "HIGH" || value === "높음") {
           candidates.push({ value: 400, label: "400+" });
         } else if (value === "LOW" || value === "낮음") {
-          candidates.push({ value: 40, label: "LOW" });
+          candidates.push({ value: 40, label: "낮음" });
         }
       }
       return candidates.length ? candidates[0] : null;
