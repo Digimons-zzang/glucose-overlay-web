@@ -11,7 +11,7 @@
 
     const CFG = { pollMs: 5000, minChange: 2, muteMinutes: 30, nightStart: 23, nightEnd: 7, allowLowAtNight: true };
     const LEVELS = [
-      { max: 70, key: "very-low", bg: "#b71c1c", fg: "#fff", cooldown: 30000, msg: "초저혈당 범위입니다. 즉시 확인하세요." },
+      { max: 70, key: "very-low", bg: "#b71c1c", fg: "#fff", cooldown: 30000, msg: "현재 혈당은 낮음입니다. 즉시 확인하세요." },
       { max: 90, key: "low", bg: "#ff5252", fg: "#fff", cooldown: 30000, msg: "저혈당 범위입니다. 확인하세요." },
       { max: 110, key: "lowish", bg: "#ffd54f", fg: "#000", cooldown: 0, msg: "혈당이 낮은 편입니다." },
       { max: 180, key: "normal", bg: "#ffeb3b", fg: "#000", cooldown: 0, msg: "" },
