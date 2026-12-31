@@ -76,7 +76,7 @@
     const check = force => {
       const reading = readGlucose();
       if (!reading) { num.textContent = "--"; status.textContent = "혈당값을 찾을 수 없습니다"; syncButton(); return; }
-      num.textContent = reading.label;
+      num.textContent = reading.label === "LOW" ? "낮음" : reading.label;
       const level = LEVELS.find(x => reading.value < x.max) || LEVELS[LEVELS.length - 1];
       panel.style.background = level.bg;
       panel.style.color = level.fg;
