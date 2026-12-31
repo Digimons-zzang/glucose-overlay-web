@@ -8,6 +8,7 @@
     document.getElementById("gBtnBox")?.remove();
     clearInterval(window.__gTimer);
     clearInterval(window.__gUiTimer);
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
 
     const CFG = { pollMs: 5000, minChange: 2, muteMinutes: 30, nightStart: 23, nightEnd: 7, allowLowAtNight: true };
     const LEVELS = [
