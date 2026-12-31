@@ -57,7 +57,7 @@
         if (panel.contains(el) || buttonWrap.contains(el)) continue;
         if (el.children.length > 2) continue;
         const value = (el.innerText || el.textContent || "").trim();
-        if (/^\\d{2,3}$/.test(value)) {
+        if (/^\d{2,3}$/.test(value)) {
           const n = Number(value);
           if (n >= 40 && n <= 400) candidates.push({ value: n, label: String(n) });
         } else if (value === "HIGH" || value === "높음") {
