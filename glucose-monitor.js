@@ -12,19 +12,19 @@
 
     const CFG = { pollMs: 5000, muteMinutes: 30, nightStart: 23, nightEnd: 7, allowLowAtNight: true };
     const LEVELS = [
-      { max: 70, key: "very-low", bg: "#b71c1c", fg: "#fff", cooldown: 30000, msg: "지금 혈당은 낮음입니다. 즉시 확인하세요." },
+      { max: 70, key: "very-low", bg: "#b71c1c", fg: "#fff", msg: "지금 혈당은 낮음입니다. 즉시 확인하세요." },
       { max: 90, key: "low", bg: "#ff5252", fg: "#fff", cooldown: 30000, msg: "지금 혈당은 낮음입니다. 즉시 확인하세요." },
-      { max: 110, key: "lowish", bg: "#ffd54f", fg: "#000", cooldown: 0, msg: "혈당이 낮은 편입니다." },
+      { max: 110, key: "lowish", bg: "#ffd54f", fg: "#000", msg: "혈당이 낮은 편입니다." },
       { max: 180, key: "normal", bg: "#ffeb3b", fg: "#000", cooldown: 0, msg: "" },
-      { max: 210, key: "high1", bg: "#ffb74d", fg: "#000", cooldown: 720000, msg: "혈당이 조금 높은 편입니다." },
+      { max: 210, key: "high1", bg: "#ffb74d", fg: "#000", msg: "혈당이 조금 높은 편입니다." },
       { max: 240, key: "high2", bg: "#ff9800", fg: "#fff", cooldown: 720000, msg: "혈당이 높은 편입니다." },
       { max: 260, key: "high3", bg: "#f57c00", fg: "#fff", cooldown: 720000, msg: "혈당이 많이 높은 편입니다." },
-      { max: 300, key: "very-high1", bg: "#e53935", fg: "#fff", cooldown: 900000, msg: "혈당이 높습니다." },
+      { max: 300, key: "very-high1", bg: "#e53935", fg: "#fff", msg: "혈당이 높습니다." },
       { max: 350, key: "very-high2", bg: "#c62828", fg: "#fff", cooldown: 900000, msg: "주의가 필요합니다. 혈당을 확인하세요." },
       { max: Infinity, key: "very-high3", bg: "#8e0000", fg: "#fff", cooldown: 900000, msg: "혈당이 매우 높습니다. 상태를 확인하고 의료진의 지침을 따르세요." }
     ];
 
-    let muteUntil = 0, lastKey = "", lastSpokenAt = 0, lastLabel = null;
+    let muteUntil = 0, lastKey = "", lastLabel = null;
     const panel = document.createElement("div");
     panel.id = "gBox";
     panel.style.cssText = "position:fixed;top:42%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;background:#ffeb3b;color:#000;width:94vw;max-width:720px;box-sizing:border-box;padding:22px 14px;border-radius:28px;box-shadow:0 10px 30px #0008;font-family:system-ui,sans-serif;text-align:center;font-weight:800;cursor:pointer";
@@ -83,14 +83,12 @@
       status.textContent = level.key === "normal" ? "현재 표시값 기준 정상 범위" : level.msg;
       const now = Date.now();
       const changed = lastLabel === null || reading.label !== lastLabel || level.key !== lastKey;
-      const cooldownDone = now - lastSpokenAt >= level.cooldown;
       const nightMuted = inNightWindow() && !(CFG.allowLowAtNight && (level.key === "very-low" || level.key === "low"));
       const muted = remaining() > 0 || nightMuted;
       if (force || (!muted && changed)) {
         const numberSpeech = reading.label === "낮음" ? "혈당은 낮음입니다." : "현재 혈당은 " + reading.label + "입니다.";
         const alertSpeech = level.msg ? " " + level.msg : "";
         speak(numberSpeech + alertSpeech);
-        if (alertSpeech) lastSpokenAt = now;
       }
       lastKey = level.key;
       lastLabel = reading.label;
