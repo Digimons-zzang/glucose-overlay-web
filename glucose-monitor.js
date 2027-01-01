@@ -107,7 +107,7 @@
           if (attrs.length) hints.push(attrs.join(" "));
         };
         collect(base);
-        for ( (const el of base.querySelectorAll ? base.querySelectorAll("*") : []) ) collect(el);
+        for (const el of (base.querySelectorAll ? base.querySelectorAll("*") : [])) collect(el);
       }
       const text = hints.join(" ").toLowerCase().replace(/[_-]+/g, " ");
       if (/double.?up|rapid.?ly.?rising|rising.?quick|급상승|수직.?상승|빠르게.?상승|arrow up 2/.test(text)) return "급상승 중입니다.";
