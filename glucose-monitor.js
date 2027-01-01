@@ -72,48 +72,39 @@
     // SVG 화살표의 선 끝점 배치를 분석하고, 보조로 접근성 이름도 확인한다.
     const svgArrowMessage = svg => {
       try {
+        // 파스타 아이콘은 원 테두리와 화살표가 하나의 path로 합쳐져 있다.
+        // path 전체의 시작점/끝점이 아니라 원 안쪽 화살표 끝점을 찾아 방향을 계산한다.
         const paths = Array.from(svg.querySelectorAll("path, line, polyline"));
-        const points = [];
+        const vb = (svg.getAttribute("viewBox") || "0 0 24 24").trim().split(/[ ,]+/).map(Number);
+        const cx = vb.length === 4 ? vb[0] + vb[2] / 2 : 12;
+        const cy = vb.length === 4 ? vb[1] + vb[3] / 2 : 12;
+        let tip = null, best = 0;
         for (const p of paths) {
-          let a, b;
-          if (typeof p.getTotalLength === "function" && typeof p.getPointAtLength === "function") {
-            const len = p.getTotalLength();
-            if (!Number.isFinite(len) || len < 3) continue;
-            a = p.getPointAtLength(0);
-            b = p.getPointAtLength(len);
-          } else if (p.tagName.toLowerCase() === "line") {
-            a = {x:Number(p.getAttribute("x1")),y:Number(p.getAttribute("y1"))};
-            b = {x:Number(p.getAttribute("x2")),y:Number(p.getAttribute("y2"))};
-          } else continue;
-          const m = p.getScreenCTM && p.getScreenCTM();
-          if (!m) continue;
-          const toScreen = q => ({x:m.a*q.x+m.c*q.y+m.e,y:m.b*q.x+m.d*q.y+m.f});
-          points.push(toScreen(a),toScreen(b));
+          if (typeof p.getTotalLength !== "function" || typeof p.getPointAtLength !== "function") continue;
+          const len = p.getTotalLength();
+          if (!Number.isFinite(len) || len < 5) continue;
+          const steps = Math.max(80, Math.ceil(len * 5));
+          for (let i = 0; i <= steps; i++) {
+            const q = p.getPointAtLength(len * i / steps);
+            const dx = q.x - cx, dy = q.y - cy;
+            const radius = Math.hypot(dx, dy);
+            // 원 테두리(반지름 약 8)는 제외하고 내부 화살표만 분석
+            if (radius > 3 && radius < 7.65 && radius > best) {
+              best = radius;
+              tip = {x:dx, y:dy};
+            }
+          }
         }
-        if (points.length < 3) return null;
-        const clusters = [];
-        for (const p of points) {
-          let c = clusters.find(x => Math.hypot(x.x-p.x,x.y-p.y) < 5);
-          if (!c) { c={x:p.x,y:p.y,n:0}; clusters.push(c); }
-          c.x=(c.x*c.n+p.x)/(c.n+1); c.y=(c.y*c.n+p.y)/(c.n+1); c.n++;
-        }
-        clusters.sort((a,b)=>b.n-a.n);
-        const tip=clusters[0];
-        if (tip.n < 2) return null;
-        let far=null, dist=0;
-        for (const c of clusters.slice(1)) {
-          const d=Math.hypot(c.x-tip.x,c.y-tip.y);
-          if (d>dist) {dist=d;far=c;}
-        }
-        if (!far || dist < 5) return null;
-        const dx=tip.x-far.x, dy=tip.y-far.y;
-        const angle=Math.atan2(dy,dx)*180/Math.PI;
-        if (angle >= -22.5 && angle < 22.5 || angle >= 157.5 || angle < -157.5) return "안정적으로 유지 중입니다.";
+        if (!tip || best < 4) return null;
+        const angle = Math.atan2(tip.y, tip.x) * 180 / Math.PI;
+        if (angle >= -22.5 && angle < 22.5) return "안정적으로 유지 중입니다.";
         if (angle >= -67.5 && angle < -22.5) return "상승 중입니다.";
         if (angle >= -112.5 && angle < -67.5) return "급상승 중입니다.";
         if (angle >= 22.5 && angle < 67.5) return "하락 중입니다.";
         if (angle >= 67.5 && angle < 112.5) return "급하락 중입니다.";
-        return "하락 중입니다.";
+        if (angle >= 157.5 || angle < -157.5) return "안정적으로 유지 중입니다.";
+        if (angle >= 112.5 && angle < 157.5) return "급하락 중입니다.";
+        return "상승 중입니다.";
       } catch (_) { return null; }
     };
     const detectTrend = anchor => {
