@@ -74,7 +74,10 @@
       // Find the icon next to the latest glucose number, rather than unrelated arrows on the page.
       const numberNodes = [...document.querySelectorAll("td, [role='gridcell'], span, div")]
         .filter(el => !panel.contains(el) && !buttonWrap.contains(el) && el.children.length <= 2)
-        .filter(el => /^\\d{2,3}$/.test((el.innerText || el.textContent || "").trim()));
+        .filter(el => {
+          const raw = (el.innerText || el.textContent || "").trim();
+          return raw.length >= 2 && raw.length <= 3 && [...raw].every(ch => ch >= "0" && ch <= "9");
+        });
       const numberNode = numberNodes.find(el => {
         const n = Number((el.innerText || el.textContent || "").trim());
         return n >= 40 && n <= 400;
@@ -103,7 +106,7 @@
         if (/arrow.?up|trend.?up|direction.?up|rising|increase|상승|올라/.test(s)) return { key:"up", arrow:"↗", msg:"혈당 상승 중입니다." };
         if (/arrow.?down|trend.?down|direction.?down|falling|decrease|하락|내려/.test(s)) return { key:"down", arrow:"↘", msg:"혈당 하락 중입니다." };
         if (/arrow.?right|trend.?flat|steady|stable|constant|유지|안정/.test(s)) return { key:"steady", arrow:"→", msg:"혈당 유지 중입니다." };
-        const rotate = s.match(/rotate\\(\\s*(-?\\d+(?:\\.\\d+)?)deg/);
+        const rotate = s.match(new RegExp("rotate\\\\(\\\\s*(-?\\\\d+(?:\\\\.\\\\d+)?)deg"));
         if (rotate) {
           const a = ((Number(rotate[1]) % 360) + 360) % 360;
           if (a >= 45 && a < 135) return { key:"down", arrow:"↓", msg:"혈당 하락 중입니다." };
