@@ -28,7 +28,7 @@
     const panel = document.createElement("div");
     panel.id = "gBox";
     panel.style.cssText = "position:fixed;top:42%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;background:#ffeb3b;color:#000;width:94vw;max-width:720px;box-sizing:border-box;padding:22px 14px;border-radius:28px;box-shadow:0 10px 30px #0008;font-family:system-ui,sans-serif;text-align:center;font-weight:800;cursor:pointer";
-    panel.innerHTML = '<div style="font-size:25px;margin-bottom:10px">혈당 모니터</div><div id="gNum" style="font-size:clamp(100px,28vw,190px);line-height:1.05">--</div><div id="gStatus" style="font-size:20px;margin-top:8px">화면에서 혈당값을 찾는 중</div>';
+    panel.innerHTML = '<div style="font-size:25px;margin-bottom:10px">혈당 모니터</div><div style="display:flex;align-items:center;justify-content:center;gap:12px;min-height:clamp(100px,28vw,190px)"><div id="gNum" style="font-size:clamp(88px,25vw,172px);line-height:1.05">--</div><div id="gArrow" aria-label="혈당 추세 화살표" style="width:clamp(54px,15vw,88px);height:clamp(54px,15vw,88px);flex:0 0 auto;border:5px solid currentColor;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(38px,11vw,66px);line-height:1;font-weight:900">→</div></div><div id="gStatus" style="font-size:20px;margin-top:8px">화면에서 혈당값을 찾는 중</div>';
 
     const buttonWrap = document.createElement("div");
     buttonWrap.id = "gBtnBox";
@@ -37,6 +37,7 @@
     (document.body || document.documentElement).append(panel, buttonWrap);
 
     const num = document.getElementById("gNum");
+    const arrow = document.getElementById("gArrow");
     const status = document.getElementById("gStatus");
     const btn = document.getElementById("gBtn");
     const remaining = () => Math.max(0, muteUntil - Date.now());
@@ -218,6 +219,9 @@
       const now = Date.now();
       const trendMessage = detectTrend(reading.element);
       const trendKey = trendMessage || "";
+      const arrowGlyph = trendMessage === "급상승 중입니다." ? "↑" : trendMessage === "상승 중입니다." ? "↗" : trendMessage === "급하락 중입니다." ? "↓" : trendMessage === "하락 중입니다." ? "↘" : "→";
+      arrow.textContent = arrowGlyph;
+      arrow.title = trendMessage || "방향 확인 중";
       const changed = lastLabel === null || reading.label !== lastLabel || level.key !== lastKey || trendKey !== lastTrend;
       const nightMuted = inNightWindow() && !(CFG.allowLowAtNight && (level.key === "very-low" || level.key === "low"));
       const muted = remaining() > 0 || nightMuted;
