@@ -24,7 +24,7 @@
       { max: Infinity, key: "very-high3", bg: "#8e0000", fg: "#fff", msg: "혈당이 매우 높습니다. 상태를 확인하고 의료진의 지침을 따르세요." }
     ];
 
-    let muteUntil = 0, lastKey = "", lastLabel = null;
+    let muteUntil = 0, lastKey = "", lastLabel = null, lastTrend = "";
     const panel = document.createElement("div");
     panel.id = "gBox";
     panel.style.cssText = "position:fixed;top:42%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;background:#ffeb3b;color:#000;width:94vw;max-width:720px;box-sizing:border-box;padding:22px 14px;border-radius:28px;box-shadow:0 10px 30px #0008;font-family:system-ui,sans-serif;text-align:center;font-weight:800;cursor:pointer";
@@ -60,15 +60,56 @@
         const value = (el.innerText || el.textContent || "").trim();
         if (/^\d{2,3}$/.test(value)) {
           const n = Number(value);
-          if (n >= 40 && n <= 400) candidates.push({ value: n, label: String(n) });
+          if (n >= 40 && n <= 400) candidates.push({ value: n, label: String(n), element: el });
         } else if (value === "HIGH" || value === "높음") {
-          candidates.push({ value: 400, label: "400+" });
+          candidates.push({ value: 400, label: "400+", element: el });
         } else if (value.toUpperCase() === "LOW" || value === "낮음") {
-          candidates.push({ value: 40, label: "낮음" });
+          candidates.push({ value: 40, label: "낮음", element: el });
         }
       }
       return candidates.length ? candidates[0] : null;
     };
+    // 화살표는 혈당 숫자 주변의 접근성 이름·대체텍스트·아이콘 정보를 별도로 탐색한다.
+    const detectTrend = anchor => {
+      if (!anchor) return null;
+      const nodes = [];
+      let root = anchor;
+      for (let i = 0; i < 5 && root; i++, root = root.parentElement) {
+        nodes.push(root);
+        if (root.parentElement) nodes.push(root.parentElement);
+      }
+      const seen = new Set();
+      const hints = [];
+      for (const base of nodes) {
+        if (!base || seen.has(base)) continue;
+        seen.add(base);
+        const rect = anchor.getBoundingClientRect();
+        for (const el of base.querySelectorAll("*")) {
+          if (el === anchor || panel.contains(el) || buttonWrap.contains(el)) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          if (Math.abs((r.left + r.right) / 2 - (rect.right + rect.left) / 2) > 110 ||
+              Math.abs((r.top + r.bottom) / 2 - (rect.top + rect.bottom) / 2) > 65) continue;
+          const raw = [
+            el.getAttribute("aria-label"), el.getAttribute("title"),
+            el.getAttribute("alt"), el.getAttribute("data-testid"),
+            el.getAttribute("class"), el.getAttribute("id"),
+            el.textContent
+          ].filter(Boolean).join(" ").toLowerCase();
+          if (raw) hints.push(raw);
+        }
+      }
+      const text = hints.join(" ");
+      if (/double.?up|rapid.?ly.?rising|rising.?quick|급상승|수직.?상승|빠르게.?상승/.test(text)) return "급상승 중입니다.";
+      if (/double.?down|rapid.?ly.?falling|falling.?quick|급하락|수직.?하락|빠르게.?하락/.test(text)) return "급하락 중입니다.";
+      if (/45.?degree.?up|slow.?ly.?rising|rising|up.?right|상승|우상향/.test(text)) return "상승 중입니다.";
+      if (/45.?degree.?down|slow.?ly.?falling|falling|down.?right|하락|우하향/.test(text)) return "하락 중입니다.";
+      if (/steady|stable|horizontal|flat|→|right.?arrow|유지|안정|수평/.test(text)) return "안정적으로 유지 중입니다.";
+      if (/↑|↗|⬆/.test(text)) return "상승 중입니다.";
+      if (/↓|↘|⬇/.test(text)) return "하락 중입니다.";
+      return null;
+    };
+
     const inNightWindow = () => {
       const h = new Date().getHours();
       return CFG.nightStart > CFG.nightEnd ? h >= CFG.nightStart || h < CFG.nightEnd : h >= CFG.nightStart && h < CFG.nightEnd;
@@ -82,16 +123,20 @@
       panel.style.color = level.fg;
       status.textContent = level.key === "normal" ? "현재 표시값 기준 정상 범위" : level.msg;
       const now = Date.now();
-      const changed = lastLabel === null || reading.label !== lastLabel || level.key !== lastKey;
+      const trendMessage = detectTrend(reading.element);
+      const trendKey = trendMessage || "";
+      const changed = lastLabel === null || reading.label !== lastLabel || level.key !== lastKey || trendKey !== lastTrend;
       const nightMuted = inNightWindow() && !(CFG.allowLowAtNight && (level.key === "very-low" || level.key === "low"));
       const muted = remaining() > 0 || nightMuted;
       if (force || (!muted && changed)) {
         const numberSpeech = reading.label === "낮음" ? "혈당은 낮음입니다." : "현재 혈당은 " + reading.label + "입니다.";
         const alertSpeech = level.msg ? " " + level.msg : "";
-        speak(numberSpeech + alertSpeech);
+        const trendSpeech = trendMessage ? " 화살표 방향은 " + trendMessage : "";
+        speak(numberSpeech + alertSpeech + trendSpeech);
       }
       lastKey = level.key;
       lastLabel = reading.label;
+      lastTrend = trendKey;
       syncButton();
     };
     btn.addEventListener("click", event => {
