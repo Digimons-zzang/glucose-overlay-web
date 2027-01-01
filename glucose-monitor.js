@@ -71,21 +71,62 @@
       return candidates.length ? candidates[0] : null;
     };
     const readTrend = () => {
-      const nodes = document.querySelectorAll("[aria-label], [title], [alt], svg, img");
-      const patterns = [
-        { re: /⇈|⏫|⬆⬆|↑↑/, key: "rapid-up", arrow: "↑↑", msg: "혈당 급상승 중입니다." },
-        { re: /⇊|⏬|⬇⬇|↓↓/, key: "rapid-down", arrow: "↓↓", msg: "혈당 급하락 중입니다." },
-        { re: /↗|⤴|↖/, key: "up", arrow: "↗", msg: "혈당 상승 중입니다." },
-        { re: /↘|⤵|↙/, key: "down", arrow: "↘", msg: "혈당 하락 중입니다." },
-        { re: /↑/, key: "rapid-up", arrow: "↑", msg: "혈당 급상승 중입니다." },
-        { re: /↓/, key: "rapid-down", arrow: "↓", msg: "혈당 급하락 중입니다." },
-        { re: /→|➡|⟶/, key: "steady", arrow: "→", msg: "혈당 유지 중입니다." }
-      ];
-      for (const el of nodes) {
-        if (panel.contains(el) || buttonWrap.contains(el)) continue;
-        const value = [el.getAttribute("aria-label"), el.getAttribute("title"), el.getAttribute("alt"), el.textContent].filter(Boolean).join(" ");
-        if (!value || value.length > 120) continue;
-        for (const p of patterns) if (p.re.test(value)) return p;
+      // Find the icon next to the latest glucose number, rather than unrelated arrows on the page.
+      const numberNodes = [...document.querySelectorAll("td, [role='gridcell'], span, div")]
+        .filter(el => !panel.contains(el) && !buttonWrap.contains(el) && el.children.length <= 2)
+        .filter(el => /^\\d{2,3}$/.test((el.innerText || el.textContent || "").trim()));
+      const numberNode = numberNodes.find(el => {
+        const n = Number((el.innerText || el.textContent || "").trim());
+        return n >= 40 && n <= 400;
+      });
+      if (!numberNode) return null;
+
+      const sources = [];
+      let cur = numberNode;
+      for (let depth = 0; cur && depth < 5; depth++, cur = cur.parentElement) {
+        if (panel.contains(cur) || buttonWrap.contains(cur)) break;
+        const siblings = cur.parentElement ? [...cur.parentElement.children] : [];
+        for (const sib of [cur, ...siblings]) {
+          if (sib === numberNode || sib.contains(numberNode)) continue;
+          if (sib.matches?.("svg,img,[role='img'],i,[class*='arrow'],[class*='trend'],[class*='direction']") ||
+              sib.querySelector?.("svg,img,[role='img'],i,[class*='arrow'],[class*='trend'],[class*='direction']")) {
+            sources.push(sib);
+          }
+        }
+      }
+
+      const classify = raw => {
+        const s = String(raw || "").toLowerCase();
+        if (!s) return null;
+        if (/double.?up|rapid.?up|up.?2|strong.?up|rise.?fast|급상승|상승화살표2/.test(s)) return { key:"rapid-up", arrow:"↑", msg:"혈당 급상승 중입니다." };
+        if (/double.?down|rapid.?down|down.?2|strong.?down|fall.?fast|급하락|하락화살표2/.test(s)) return { key:"rapid-down", arrow:"↓", msg:"혈당 급하락 중입니다." };
+        if (/arrow.?up|trend.?up|direction.?up|rising|increase|상승|올라/.test(s)) return { key:"up", arrow:"↗", msg:"혈당 상승 중입니다." };
+        if (/arrow.?down|trend.?down|direction.?down|falling|decrease|하락|내려/.test(s)) return { key:"down", arrow:"↘", msg:"혈당 하락 중입니다." };
+        if (/arrow.?right|trend.?flat|steady|stable|constant|유지|안정/.test(s)) return { key:"steady", arrow:"→", msg:"혈당 유지 중입니다." };
+        const rotate = s.match(/rotate\\(\\s*(-?\\d+(?:\\.\\d+)?)deg/);
+        if (rotate) {
+          const a = ((Number(rotate[1]) % 360) + 360) % 360;
+          if (a >= 45 && a < 135) return { key:"down", arrow:"↓", msg:"혈당 하락 중입니다." };
+          if (a >= 135 && a < 225) return { key:"left", arrow:"←", msg:"화살표가 왼쪽을 향하고 있습니다." };
+          if (a >= 225 && a < 315) return { key:"up", arrow:"↑", msg:"혈당 상승 중입니다." };
+          return { key:"steady", arrow:"→", msg:"혈당 유지 중입니다." };
+        }
+        return null;
+      };
+
+      for (const el of sources) {
+        const nodes = [el, ...(el.querySelectorAll ? [...el.querySelectorAll("svg,img,[role='img'],i,*")] : [])].slice(0, 30);
+        for (const node of nodes) {
+          const attrs = ["aria-label","title","alt","class","id","data-direction","data-trend","name","transform","style"]
+            .map(k => node.getAttribute?.(k) || "").join(" ");
+          const pathData = [...(node.querySelectorAll?.("path") || [])].map(p => p.getAttribute("d") || "").join(" ");
+          const info = [attrs, pathData].join(" ");
+          const result = classify(info);
+          if (result) return result;
+          const computed = window.getComputedStyle?.(node);
+          const transformed = computed ? classify(computed.transform + " " + computed.rotate) : null;
+          if (transformed) return transformed;
+        }
       }
       return null;
     };
