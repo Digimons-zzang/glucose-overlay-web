@@ -10,7 +10,7 @@
     clearInterval(window.__gUiTimer);
     if ("speechSynthesis" in window) speechSynthesis.cancel();
 
-    const CFG = { pollMs: 5000, minChange: 2, muteMinutes: 30, nightStart: 23, nightEnd: 7, allowLowAtNight: true };
+    const CFG = { pollMs: 5000, muteMinutes: 30, nightStart: 23, nightEnd: 7, allowLowAtNight: true };
     const LEVELS = [
       { max: 70, key: "very-low", bg: "#b71c1c", fg: "#fff", cooldown: 30000, msg: "지금 혈당은 낮음입니다. 즉시 확인하세요." },
       { max: 90, key: "low", bg: "#ff5252", fg: "#fff", cooldown: 30000, msg: "지금 혈당은 낮음입니다. 즉시 확인하세요." },
@@ -24,7 +24,7 @@
       { max: Infinity, key: "very-high3", bg: "#8e0000", fg: "#fff", cooldown: 900000, msg: "혈당이 매우 높습니다. 상태를 확인하고 의료진의 지침을 따르세요." }
     ];
 
-    let muteUntil = 0, lastKey = "", lastSpokenAt = 0, lastValue = null;
+    let muteUntil = 0, lastKey = "", lastSpokenAt = 0, lastLabel = null;
     const panel = document.createElement("div");
     panel.id = "gBox";
     panel.style.cssText = "position:fixed;top:42%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;background:#ffeb3b;color:#000;width:94vw;max-width:720px;box-sizing:border-box;padding:22px 14px;border-radius:28px;box-shadow:0 10px 30px #0008;font-family:system-ui,sans-serif;text-align:center;font-weight:800;cursor:pointer";
@@ -82,7 +82,7 @@
       panel.style.color = level.fg;
       status.textContent = level.key === "normal" ? "현재 표시값 기준 정상 범위" : level.msg;
       const now = Date.now();
-      const changed = lastValue === null || Math.abs(reading.value - lastValue) >= CFG.minChange || level.key !== lastKey;
+      const changed = lastLabel === null || reading.label !== lastLabel || level.key !== lastKey;
       const cooldownDone = now - lastSpokenAt >= level.cooldown;
       const nightMuted = inNightWindow() && !(CFG.allowLowAtNight && (level.key === "very-low" || level.key === "low"));
       const muted = remaining() > 0 || nightMuted;
@@ -92,7 +92,7 @@
         lastSpokenAt = now;
       }
       lastKey = level.key;
-      lastValue = reading.value;
+      lastLabel = reading.label;
       syncButton();
     };
     btn.addEventListener("click", event => {
