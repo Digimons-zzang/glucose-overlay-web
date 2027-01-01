@@ -96,7 +96,8 @@
           }
         }
         if (!tip || best < 4) return null;
-        const angle = Math.atan2(tip.y, tip.x) * 180 / Math.PI;
+        // 현재 경로 분석값은 화살촉이 아니라 반대편 꼬리(축 끝)를 잡으므로 180도 반전한다.
+        const angle = Math.atan2(-tip.y, -tip.x) * 180 / Math.PI;
         if (angle >= -22.5 && angle < 22.5) return "안정적으로 유지 중입니다.";
         if (angle >= -67.5 && angle < -22.5) return "상승 중입니다.";
         if (angle >= -112.5 && angle < -67.5) return "급상승 중입니다.";
