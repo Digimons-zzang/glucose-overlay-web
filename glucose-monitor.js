@@ -88,7 +88,7 @@
       const muted = remaining() > 0 || nightMuted;
       if (force || (!muted && changed)) {
         const numberSpeech = reading.label === "낮음" ? "혈당은 낮음입니다." : "현재 혈당은 " + reading.label + "입니다.";
-        const alertSpeech = level.msg && (force || cooldownDone) ? " " + level.msg : "";
+        const alertSpeech = level.msg ? " " + level.msg : "";
         speak(numberSpeech + alertSpeech);
         if (alertSpeech) lastSpokenAt = now;
       }
