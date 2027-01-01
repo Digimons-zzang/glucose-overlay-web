@@ -24,11 +24,11 @@
       { max: Infinity, key: "very-high3", bg: "#8e0000", fg: "#fff", msg: "혈당이 매우 높습니다. 상태를 확인하고 의료진의 지침을 따르세요." }
     ];
 
-    let muteUntil = 0, lastKey = "", lastLabel = null;
+    let muteUntil = 0, lastKey = "", lastLabel = null, lastTrend = "";
     const panel = document.createElement("div");
     panel.id = "gBox";
     panel.style.cssText = "position:fixed;top:42%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;background:#ffeb3b;color:#000;width:94vw;max-width:720px;box-sizing:border-box;padding:22px 14px;border-radius:28px;box-shadow:0 10px 30px #0008;font-family:system-ui,sans-serif;text-align:center;font-weight:800;cursor:pointer";
-    panel.innerHTML = '<div style="font-size:25px;margin-bottom:10px">혈당 모니터</div><div id="gNum" style="font-size:clamp(100px,28vw,190px);line-height:1.05">--</div><div id="gStatus" style="font-size:20px;margin-top:8px">화면에서 혈당값을 찾는 중</div>';
+    panel.innerHTML = '<div style="font-size:25px;margin-bottom:10px">혈당 모니터</div><div id="gNum" style="font-size:clamp(100px,28vw,190px);line-height:1.05">--</div><div id="gStatus" style="font-size:20px;margin-top:8px">화면에서 혈당값을 찾는 중</div><div id="gTrend" style="font-size:23px;margin-top:10px">변화 방향 확인 중</div>';
 
     const buttonWrap = document.createElement("div");
     buttonWrap.id = "gBtnBox";
@@ -38,6 +38,7 @@
 
     const num = document.getElementById("gNum");
     const status = document.getElementById("gStatus");
+    const trendBox = document.getElementById("gTrend");
     const btn = document.getElementById("gBtn");
     const remaining = () => Math.max(0, muteUntil - Date.now());
     const syncButton = () => {
@@ -69,6 +70,25 @@
       }
       return candidates.length ? candidates[0] : null;
     };
+    const readTrend = () => {
+      const nodes = document.querySelectorAll("[aria-label], [title], [alt], svg, img");
+      const patterns = [
+        { re: /⇈|⏫|⬆⬆|↑↑/, key: "rapid-up", arrow: "↑↑", msg: "혈당 급상승 중입니다." },
+        { re: /⇊|⏬|⬇⬇|↓↓/, key: "rapid-down", arrow: "↓↓", msg: "혈당 급하락 중입니다." },
+        { re: /↗|⤴|↖/, key: "up", arrow: "↗", msg: "혈당 상승 중입니다." },
+        { re: /↘|⤵|↙/, key: "down", arrow: "↘", msg: "혈당 하락 중입니다." },
+        { re: /↑/, key: "rapid-up", arrow: "↑", msg: "혈당 급상승 중입니다." },
+        { re: /↓/, key: "rapid-down", arrow: "↓", msg: "혈당 급하락 중입니다." },
+        { re: /→|➡|⟶/, key: "steady", arrow: "→", msg: "혈당 유지 중입니다." }
+      ];
+      for (const el of nodes) {
+        if (panel.contains(el) || buttonWrap.contains(el)) continue;
+        const value = [el.getAttribute("aria-label"), el.getAttribute("title"), el.getAttribute("alt"), el.textContent].filter(Boolean).join(" ");
+        if (!value || value.length > 120) continue;
+        for (const p of patterns) if (p.re.test(value)) return p;
+      }
+      return null;
+    };
     const inNightWindow = () => {
       const h = new Date().getHours();
       return CFG.nightStart > CFG.nightEnd ? h >= CFG.nightStart || h < CFG.nightEnd : h >= CFG.nightStart && h < CFG.nightEnd;
@@ -81,17 +101,20 @@
       panel.style.background = level.bg;
       panel.style.color = level.fg;
       status.textContent = level.key === "normal" ? "현재 표시값 기준 정상 범위" : level.msg;
-      const now = Date.now();
-      const changed = lastLabel === null || reading.label !== lastLabel || level.key !== lastKey;
+      const trend = readTrend();
+      trendBox.textContent = trend ? trend.arrow + " " + trend.msg : "변화 방향을 읽을 수 없습니다";
+      const changed = lastLabel === null || reading.label !== lastLabel || level.key !== lastKey || (trend && trend.key !== lastTrend);
       const nightMuted = inNightWindow() && !(CFG.allowLowAtNight && (level.key === "very-low" || level.key === "low"));
       const muted = remaining() > 0 || nightMuted;
       if (force || (!muted && changed)) {
         const numberSpeech = reading.label === "낮음" ? "혈당은 낮음입니다." : "현재 혈당은 " + reading.label + "입니다.";
         const alertSpeech = level.msg ? " " + level.msg : "";
-        speak(numberSpeech + alertSpeech);
+        const trendSpeech = trend ? " " + trend.msg : "";
+        speak(numberSpeech + alertSpeech + trendSpeech);
       }
       lastKey = level.key;
       lastLabel = reading.label;
+      lastTrend = trend ? trend.key : "";
       syncButton();
     };
     btn.addEventListener("click", event => {
