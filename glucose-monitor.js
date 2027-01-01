@@ -33,7 +33,7 @@
     const buttonWrap = document.createElement("div");
     buttonWrap.id = "gBtnBox";
     buttonWrap.style.cssText = "position:fixed;top:calc(42% + 150px);left:50%;transform:translateX(-50%);z-index:2147483647;width:94vw;max-width:720px";
-    buttonWrap.innerHTML = '<button id="gBtn" type="button" style="width:100%;padding:18px;border:0;border-radius:22px;background:#90caf9;color:#0d2538;font-size:25px;font-weight:800;box-shadow:0 8px 22px #0006">소리 잠시 끄기 (30분)</button>';
+    buttonWrap.innerHTML = '<div style="display:flex;gap:8px"><button id="gBtn" type="button" style="flex:1;padding:15px 8px;border:0;border-radius:18px;background:#90caf9;color:#0d2538;font-size:19px;font-weight:800;box-shadow:0 8px 22px #0006">소리 잠시 끄기 (30분)</button><button id="gDiagBtn" type="button" style="flex:1;padding:15px 8px;border:0;border-radius:18px;background:#dcedc8;color:#234018;font-size:19px;font-weight:800;box-shadow:0 8px 22px #0006">화살표 진단</button></div>';
     (document.body || document.documentElement).append(panel, buttonWrap);
 
     const num = document.getElementById("gNum");
@@ -163,6 +163,54 @@
       return null;
     };
 
+    // 화살표가 SVG가 아닌 CSS/이미지 아이콘일 경우를 위해 주변 DOM 구조를 수집한다.
+    const collectArrowDiagnostics = anchor => {
+      if (!anchor) return "혈당 숫자 요소를 찾지 못했습니다.";
+      const found = new Set();
+      let root = anchor;
+      for (let i = 0; i < 5 && root; i++, root = root.parentElement) {
+        found.add(root);
+        if (root.parentElement) {
+          found.add(root.parentElement);
+          for (const sibling of root.parentElement.children) found.add(sibling);
+        }
+      }
+      const center = anchor.getBoundingClientRect();
+      const rows = [];
+      for (const base of found) {
+        const list = [base, ...(base.querySelectorAll ? base.querySelectorAll("*") : [])];
+        for (const el of list) {
+          if (!el || panel.contains(el) || buttonWrap.contains(el)) continue;
+          const r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+          if (!r || !r.width || !r.height) continue;
+          if (Math.abs((r.left+r.right)/2-(center.left+center.right)/2)>145 ||
+              Math.abs((r.top+r.bottom)/2-(center.top+center.bottom)/2)>95) continue;
+          const cs = getComputedStyle(el);
+          const attrs = Array.from(el.attributes || []).filter(a =>
+            /^(class|id|role|aria-|data-|title|alt|style)$/i.test(a.name)
+          ).map(a => a.name + "=" + a.value.slice(0,160)).join(" ");
+          const pseudo = ["before","after"].map(which => {
+            const p=getComputedStyle(el,"::"+which);
+            return which+"{content:"+p.content+";transform:"+p.transform+";font:"+p.fontFamily+";display:"+p.display+"}";
+          }).join(" ");
+          let shape = "";
+          if (el.tagName.toLowerCase()==="svg") shape=(el.outerHTML||"").slice(0,1200);
+          rows.push({
+            area: Math.round(r.width)+"x"+Math.round(r.height),
+            tag: el.tagName.toLowerCase(),
+            attrs,
+            style: "display:"+cs.display+";position:"+cs.position+";transform:"+cs.transform+
+              ";radius:"+cs.borderRadius+";font:"+cs.fontFamily+";content:"+cs.content,
+            pseudo,
+            shape
+          });
+        }
+      }
+      return "화살표 진단 결과 (혈당 숫자 주변 요소)\n" +
+        rows.slice(0,45).map((x,i)=>"["+i+"] "+x.area+" "+x.tag+" "+x.attrs+
+          "\n  "+x.style+"\n  "+x.pseudo+"\n  "+x.shape).join("\n");
+    };
+
     const inNightWindow = () => {
       const h = new Date().getHours();
       return CFG.nightStart > CFG.nightEnd ? h >= CFG.nightStart || h < CFG.nightEnd : h >= CFG.nightStart && h < CFG.nightEnd;
@@ -192,6 +240,18 @@
       lastTrend = trendKey;
       syncButton();
     };
+    const diagBtn = document.getElementById("gDiagBtn");
+    diagBtn.addEventListener("click", async event => {
+      event.stopPropagation();
+      const reading = readGlucose();
+      const report = collectArrowDiagnostics(reading && reading.element);
+      try {
+        await navigator.clipboard.writeText(report);
+        alert("화살표 진단 정보가 복사됐어요. 이 대화창에 붙여넣어 주세요.");
+      } catch (_) {
+        window.prompt("아래 진단 정보를 복사해 이 대화창에 붙여넣어 주세요.", report);
+      }
+    });
     btn.addEventListener("click", event => {
       event.stopPropagation();
       if (remaining()) muteUntil = 0;
