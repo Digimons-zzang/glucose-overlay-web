@@ -69,7 +69,53 @@
       }
       return candidates.length ? candidates[0] : null;
     };
-    // 혈당 숫자 주변의 화살표 아이콘 자체와 접근성/데이터 속성을 함께 탐색한다.
+    // SVG 화살표의 선 끝점 배치를 분석하고, 보조로 접근성 이름도 확인한다.
+    const svgArrowMessage = svg => {
+      try {
+        const paths = Array.from(svg.querySelectorAll("path, line, polyline"));
+        const points = [];
+        for (const p of paths) {
+          let a, b;
+          if (typeof p.getTotalLength === "function" && typeof p.getPointAtLength === "function") {
+            const len = p.getTotalLength();
+            if (!Number.isFinite(len) || len < 3) continue;
+            a = p.getPointAtLength(0);
+            b = p.getPointAtLength(len);
+          } else if (p.tagName.toLowerCase() === "line") {
+            a = {x:Number(p.getAttribute("x1")),y:Number(p.getAttribute("y1"))};
+            b = {x:Number(p.getAttribute("x2")),y:Number(p.getAttribute("y2"))};
+          } else continue;
+          const m = p.getScreenCTM && p.getScreenCTM();
+          if (!m) continue;
+          const toScreen = q => ({x:m.a*q.x+m.c*q.y+m.e,y:m.b*q.x+m.d*q.y+m.f});
+          points.push(toScreen(a),toScreen(b));
+        }
+        if (points.length < 3) return null;
+        const clusters = [];
+        for (const p of points) {
+          let c = clusters.find(x => Math.hypot(x.x-p.x,x.y-p.y) < 5);
+          if (!c) { c={x:p.x,y:p.y,n:0}; clusters.push(c); }
+          c.x=(c.x*c.n+p.x)/(c.n+1); c.y=(c.y*c.n+p.y)/(c.n+1); c.n++;
+        }
+        clusters.sort((a,b)=>b.n-a.n);
+        const tip=clusters[0];
+        if (tip.n < 2) return null;
+        let far=null, dist=0;
+        for (const c of clusters.slice(1)) {
+          const d=Math.hypot(c.x-tip.x,c.y-tip.y);
+          if (d>dist) {dist=d;far=c;}
+        }
+        if (!far || dist < 5) return null;
+        const dx=tip.x-far.x, dy=tip.y-far.y;
+        const angle=Math.atan2(dy,dx)*180/Math.PI;
+        if (angle >= -22.5 && angle < 22.5 || angle >= 157.5 || angle < -157.5) return "안정적으로 유지 중입니다.";
+        if (angle >= -67.5 && angle < -22.5) return "상승 중입니다.";
+        if (angle >= -112.5 && angle < -67.5) return "급상승 중입니다.";
+        if (angle >= 22.5 && angle < 67.5) return "하락 중입니다.";
+        if (angle >= 67.5 && angle < 112.5) return "급하락 중입니다.";
+        return "하락 중입니다.";
+      } catch (_) { return null; }
+    };
     const detectTrend = anchor => {
       if (!anchor) return null;
       const nodes = [];
@@ -78,38 +124,34 @@
         nodes.push(root);
         if (root.parentElement) {
           nodes.push(root.parentElement);
-          for (const sibling of root.parentElement.children) {
-            if (sibling !== root) nodes.push(sibling);
-          }
+          for (const sibling of root.parentElement.children) if (sibling !== root) nodes.push(sibling);
         }
       }
-      const seen = new Set();
-      const hints = [];
+      const seen = new Set(), hints = [], svgs = [];
       for (const base of nodes) {
         if (!base || seen.has(base)) continue;
         seen.add(base);
         const rect = anchor.getBoundingClientRect();
-        const collect = el => {
-          if (!el || panel.contains(el) || buttonWrap.contains(el)) return;
-          const r = el.getBoundingClientRect();
+        const nearby = [base, ...(base.querySelectorAll ? base.querySelectorAll("*") : [])];
+        for (const el of nearby) {
+          if (!el || panel.contains(el) || buttonWrap.contains(el)) continue;
+          const r = el.getBoundingClientRect ? el.getBoundingClientRect() : rect;
           if (el !== base && (r.width === 0 || r.height === 0 ||
-              Math.abs((r.left + r.right) / 2 - (rect.right + rect.left) / 2) > 125 ||
-              Math.abs((r.top + r.bottom) / 2 - (rect.top + rect.bottom) / 2) > 75)) return;
-          const attrs = [
-            "aria-label", "aria-roledescription", "title", "alt",
-            "data-testid", "data-direction", "data-trend", "data-state",
-            "class", "id", "name", "role", "style", "href", "xlink:href"
-          ].map(name => el.getAttribute && el.getAttribute(name)).filter(Boolean);
-          if (el.tagName && /^(svg|path|use|img|i)$/i.test(el.tagName)) {
-            attrs.push(el.outerHTML || "");
-          }
-          if (el.textContent && el.textContent.trim().length < 100) attrs.push(el.textContent.trim());
+              Math.abs((r.left+r.right)/2-(rect.left+rect.right)/2)>125 ||
+              Math.abs((r.top+r.bottom)/2-(rect.top+rect.bottom)/2)>75)) continue;
+          if (el.tagName && el.tagName.toLowerCase()==="svg") svgs.push(el);
+          const attrs = ["aria-label","aria-roledescription","title","alt","data-testid","data-direction","data-trend","data-state","class","id","name","role","style"]
+            .map(name=>el.getAttribute && el.getAttribute(name)).filter(Boolean);
+          if (el.tagName && /^(svg|path|use|img|i)$/i.test(el.tagName)) attrs.push(el.outerHTML || "");
+          if (el.textContent && el.textContent.trim().length<100) attrs.push(el.textContent.trim());
           if (attrs.length) hints.push(attrs.join(" "));
-        };
-        collect(base);
-        for (const el of (base.querySelectorAll ? base.querySelectorAll("*") : [])) collect(el);
+        }
       }
-      const text = hints.join(" ").toLowerCase().replace(/[_-]+/g, " ");
+      for (const svg of svgs) {
+        const result=svgArrowMessage(svg);
+        if (result) return result;
+      }
+      const text=hints.join(" ").toLowerCase().replace(/[_-]+/g," ");
       if (/double.?up|rapid.?ly.?rising|rising.?quick|급상승|수직.?상승|빠르게.?상승|arrow up 2/.test(text)) return "급상승 중입니다.";
       if (/double.?down|rapid.?ly.?falling|falling.?quick|급하락|수직.?하락|빠르게.?하락|arrow down 2/.test(text)) return "급하락 중입니다.";
       if (/45.?degree.?up|slow.?ly.?rising|rising|up.?right|arrow.?up|trend.?up|상승|우상향/.test(text)) return "상승 중입니다.";
