@@ -69,14 +69,19 @@
       }
       return candidates.length ? candidates[0] : null;
     };
-    // 화살표는 혈당 숫자 주변의 접근성 이름·대체텍스트·아이콘 정보를 별도로 탐색한다.
+    // 혈당 숫자 주변의 화살표 아이콘 자체와 접근성/데이터 속성을 함께 탐색한다.
     const detectTrend = anchor => {
       if (!anchor) return null;
       const nodes = [];
       let root = anchor;
       for (let i = 0; i < 5 && root; i++, root = root.parentElement) {
         nodes.push(root);
-        if (root.parentElement) nodes.push(root.parentElement);
+        if (root.parentElement) {
+          nodes.push(root.parentElement);
+          for (const sibling of root.parentElement.children) {
+            if (sibling !== root) nodes.push(sibling);
+          }
+        }
       }
       const seen = new Set();
       const hints = [];
@@ -84,29 +89,35 @@
         if (!base || seen.has(base)) continue;
         seen.add(base);
         const rect = anchor.getBoundingClientRect();
-        for (const el of base.querySelectorAll("*")) {
-          if (el === anchor || panel.contains(el) || buttonWrap.contains(el)) continue;
+        const collect = el => {
+          if (!el || panel.contains(el) || buttonWrap.contains(el)) return;
           const r = el.getBoundingClientRect();
-          if (r.width === 0 || r.height === 0) continue;
-          if (Math.abs((r.left + r.right) / 2 - (rect.right + rect.left) / 2) > 110 ||
-              Math.abs((r.top + r.bottom) / 2 - (rect.top + rect.bottom) / 2) > 65) continue;
-          const raw = [
-            el.getAttribute("aria-label"), el.getAttribute("title"),
-            el.getAttribute("alt"), el.getAttribute("data-testid"),
-            el.getAttribute("class"), el.getAttribute("id"),
-            el.textContent
-          ].filter(Boolean).join(" ").toLowerCase();
-          if (raw) hints.push(raw);
-        }
+          if (el !== base && (r.width === 0 || r.height === 0 ||
+              Math.abs((r.left + r.right) / 2 - (rect.right + rect.left) / 2) > 125 ||
+              Math.abs((r.top + r.bottom) / 2 - (rect.top + rect.bottom) / 2) > 75)) return;
+          const attrs = [
+            "aria-label", "aria-roledescription", "title", "alt",
+            "data-testid", "data-direction", "data-trend", "data-state",
+            "class", "id", "name", "role", "style", "href", "xlink:href"
+          ].map(name => el.getAttribute && el.getAttribute(name)).filter(Boolean);
+          if (el.tagName && /^(svg|path|use|img|i)$/i.test(el.tagName)) {
+            attrs.push(el.outerHTML || "");
+          }
+          if (el.textContent && el.textContent.trim().length < 100) attrs.push(el.textContent.trim());
+          if (attrs.length) hints.push(attrs.join(" "));
+        };
+        collect(base);
+        for ( (const el of base.querySelectorAll ? base.querySelectorAll("*") : []) ) collect(el);
       }
-      const text = hints.join(" ");
-      if (/double.?up|rapid.?ly.?rising|rising.?quick|급상승|수직.?상승|빠르게.?상승/.test(text)) return "급상승 중입니다.";
-      if (/double.?down|rapid.?ly.?falling|falling.?quick|급하락|수직.?하락|빠르게.?하락/.test(text)) return "급하락 중입니다.";
-      if (/45.?degree.?up|slow.?ly.?rising|rising|up.?right|상승|우상향/.test(text)) return "상승 중입니다.";
-      if (/45.?degree.?down|slow.?ly.?falling|falling|down.?right|하락|우하향/.test(text)) return "하락 중입니다.";
-      if (/steady|stable|horizontal|flat|→|right.?arrow|유지|안정|수평/.test(text)) return "안정적으로 유지 중입니다.";
-      if (/↑|↗|⬆/.test(text)) return "상승 중입니다.";
-      if (/↓|↘|⬇/.test(text)) return "하락 중입니다.";
+      const text = hints.join(" ").toLowerCase().replace(/[_-]+/g, " ");
+      if (/double.?up|rapid.?ly.?rising|rising.?quick|급상승|수직.?상승|빠르게.?상승|arrow up 2/.test(text)) return "급상승 중입니다.";
+      if (/double.?down|rapid.?ly.?falling|falling.?quick|급하락|수직.?하락|빠르게.?하락|arrow down 2/.test(text)) return "급하락 중입니다.";
+      if (/45.?degree.?up|slow.?ly.?rising|rising|up.?right|arrow.?up|trend.?up|상승|우상향/.test(text)) return "상승 중입니다.";
+      if (/45.?degree.?down|slow.?ly.?falling|falling|down.?right|arrow.?down|trend.?down|하락|우하향/.test(text)) return "하락 중입니다.";
+      if (/steady|stable|horizontal|flat|right.?arrow|arrow.?right|trend.?flat|유지|안정|수평/.test(text)) return "안정적으로 유지 중입니다.";
+      if (/↑|↗|⬆|⇧/.test(text)) return "상승 중입니다.";
+      if (/↓|↘|⬇|⇩/.test(text)) return "하락 중입니다.";
+      if (/→|➡|⟶/.test(text)) return "안정적으로 유지 중입니다.";
       return null;
     };
 
