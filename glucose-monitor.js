@@ -185,6 +185,9 @@
         }
       }
       const text = hints.join(" ").toLowerCase().replace(/[_-]+/g," ");
+      // Pasta Connect의 최근 혈당 아이콘: 원형 테두리와 우상향 화살표가 하나의 SVG path에 결합됨.
+      // 진단에서 확인된 실제 path 시그니처를 우선 판독한다.
+      if (/m12\\s*11\\.914v2?4?\\.?5?/.test(text) && /l-4\\.293\\s*4\\.293/.test(text)) return "상승 중입니다.";
       if (/↑|⬆|⇧|double.?up|rapid.?ly.?rising|rising.?quick|급상승|수직.?상승|빠르게.?상승|arrow up 2/.test(text)) return "급상승 중입니다.";
       if (/↓|⬇|⇩|double.?down|rapid.?ly.?falling|falling.?quick|급하락|수직.?하락|빠르게.?하락|arrow down 2/.test(text)) return "급하락 중입니다.";
       if (/↗|45.?degree.?up|slow.?ly.?rising|rising|up.?right|arrow.?up|trend.?up|상승|우상향/.test(text)) return "상승 중입니다.";
