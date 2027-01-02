@@ -23,12 +23,39 @@
       document.title = window.__gDesiredTitle;
     };
     if (isDesktopBrowser) {
-      clearInterval(window.__gTitleTimer);
-      window.__gTitleTimer = setInterval(() => {
-        if (document.title !== window.__gDesiredTitle) {
+      const restoreDesktopTitle = () => {
+        if (window.__gDesiredTitle && document.title !== window.__gDesiredTitle) {
           document.title = window.__gDesiredTitle;
         }
-      }, 700);
+      };
+      clearInterval(window.__gTitleTimer);
+      window.__gTitleTimer = setInterval(restoreDesktopTitle, 700);
+
+      // 파스타가 SPA 화면 전환 중 탭 제목을 덮어쓰면 즉시 혈당 제목으로 복구
+      if (window.__gTitleObserver) window.__gTitleObserver.disconnect();
+      window.__gTitleObserver = new MutationObserver(restoreDesktopTitle);
+      const titleNode = document.querySelector("title");
+      if (titleNode) {
+        window.__gTitleObserver.observe(titleNode, {
+          childList: true,
+          characterData: true,
+          subtree: true
+        });
+      }
+      if (document.head) {
+        window.__gTitleObserver.observe(document.head, {
+          childList: true,
+          subtree: true
+        });
+      }
+
+      // 최소화 후 복원하거나 다른 탭에서 돌아올 때 제목 즉시 재적용
+      document.removeEventListener("visibilitychange", restoreDesktopTitle);
+      window.removeEventListener("pageshow", restoreDesktopTitle);
+      window.removeEventListener("focus", restoreDesktopTitle);
+      document.addEventListener("visibilitychange", restoreDesktopTitle);
+      window.addEventListener("pageshow", restoreDesktopTitle);
+      window.addEventListener("focus", restoreDesktopTitle);
     }
 
     const LEVELS = [
