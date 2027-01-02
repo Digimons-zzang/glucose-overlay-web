@@ -170,7 +170,7 @@
       if (
         (pathData.includes("m11.585 13-1.792 1.793") &&
          pathData.includes("l3.5-3.5a1 1 0 0 0 0-1.414l-3.5-3.5") &&
-         pathData.includes("l1.793 1.794l-5.586.107a1 1 0 1 0 0 2z")) ||
+         pathData.includes("l1.793 1.794l8 11.5a1 1 0 1 0 0 2z")) ||
         (/m\s*5\s+12\s*h\s*14/.test(pathData) && /m\s*12\s+5\s+7\s+7\s*-?7\s+7/.test(pathData)) ||
         (/m\s*4\s+12\s*h\s*16/.test(pathData) && /l\s*-?7\s*-?7/.test(pathData) && /l\s*7\s*7/.test(pathData)) ||
         (/m\s*17\s+8\s*l\s*4\s+4/.test(pathData) && /h\s*-?18/.test(pathData))
