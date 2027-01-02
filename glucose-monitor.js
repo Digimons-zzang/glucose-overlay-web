@@ -112,7 +112,7 @@
         parts.push("anchor=" + anchor.tagName + " class=" + String(anchor.className || ""));
         parts.push("cell=" + (cell ? cell.tagName + " col-id=" + cell.getAttribute("col-id") : "NOT FOUND"));
         parts.push("svgPath=" + (path ? "FOUND" : "NOT FOUND"));
-        parts.push("build=2027-01-02-cross-device-svg-regex-v3");
+        parts.push("build=2027-01-02-pasta-circle-vertical-up-v4");
         parts.push("downSignature=" + matchDown);
         parts.push("raw path d=" + (rawD || "EMPTY"));
         parts.push("stableSignature=" + matchStable);
@@ -184,6 +184,13 @@
         anchor.parentElement?.querySelector?.("svg path");
       const pathData = (trendPath && trendPath.getAttribute("d") || "").toLowerCase().replace(/\s+/g, " ");
       const compactPath = pathData.replace(/\s+/g, "");
+      // 실기기(파스타 커넥트, 2027-01-02)에서 확인한 원형 테두리 + 수직 위쪽 화살표.
+      // 원 테두리 뒤의 화살촉 상대좌표와 위쪽으로 향하는 세로축을 함께 확인한다.
+      // 같은 SVG 안의 원형 테두리만으로 방향을 오인하지 않도록 두 시그니처가 모두 있어야 한다.
+      const isRapidUpArrow =
+        compactPath.includes("m-9-1.5851.7931.793") &&
+        compactPath.includes("l1110.914v16.5");
+      if (isRapidUpArrow) return "급상승 중입니다.";
       if (pathData.includes("m12-.586v14.5") && pathData.includes("l-4.293 4.293")) {
         return "상승 중입니다.";
       }
