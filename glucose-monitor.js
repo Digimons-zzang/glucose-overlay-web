@@ -143,8 +143,9 @@
           }
         }
         if (!tip || best < 4) return null;
-        // 현재 경로 분석값은 화살촉이 아니라 반대편 꼬리(축 끝)를 잡으므로 180도 반전한다.
-        const angle = Math.atan2(-tip.y, -tip.x) * 180 / Math.PI;
+        // SVG 좌표계는 아래쪽이 +Y다. 검출된 화살촉 좌표를 그대로 화면 방향으로 변환한다.
+        // 이전 코드의 180도 반전은 수직 위쪽(↑)을 수직 아래쪽(↓)으로 뒤집는 오류를 만들었다.
+        const angle = Math.atan2(-tip.y, tip.x) * 180 / Math.PI;
         if (angle >= -22.5 && angle < 22.5) return "안정적으로 유지 중입니다.";
         if (angle >= -67.5 && angle < -22.5) return "상승 중입니다.";
         if (angle >= -112.5 && angle < -67.5) return "급상승 중입니다.";
@@ -195,8 +196,10 @@
       if (/45.?degree.?up|slow.?ly.?rising|rising|up.?right|arrow.?up|trend.?up|상승|우상향/.test(text)) return "상승 중입니다.";
       if (/45.?degree.?down|slow.?ly.?falling|falling|down.?right|arrow.?down|trend.?down|하락|우하향/.test(text)) return "하락 중입니다.";
       if (/steady|stable|horizontal|flat|right.?arrow|arrow.?right|trend.?flat|유지|안정|수평/.test(text)) return "안정적으로 유지 중입니다.";
-      if (/↑|↗|⬆|⇧/.test(text)) return "상승 중입니다.";
-      if (/↓|↘|⬇|⇩/.test(text)) return "하락 중입니다.";
+      if (/↑|⬆|⇧/.test(text)) return "급상승 중입니다.";
+      if (/↓|⬇|⇩/.test(text)) return "급하락 중입니다.";
+      if (/↗/.test(text)) return "상승 중입니다.";
+      if (/↘/.test(text)) return "하락 중입니다.";
       if (/→|➡|⟶/.test(text)) return "안정적으로 유지 중입니다.";
       return null;
     };
