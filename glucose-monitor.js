@@ -161,8 +161,8 @@
       // 주변 DOM 전체를 훑지 않고 해당 셀의 실제 path를 직접 읽는다.
       const glucoseCell = anchor.closest('[col-id="recentGlucose"]') || anchor.closest('[role="gridcell"]');
       const trendPath = glucoseCell && glucoseCell.querySelector("svg path");
-      const pathData = (trendPath && trendPath.getAttribute("d") || "").toLowerCase().replace(/\\s+/g, " ");
-      if (/m12-\\.586v14\\.5/.test(pathData) && /l-4\\.293\\s+4\\.293/.test(pathData)) {
+      const pathData = (trendPath && trendPath.getAttribute("d") || "").toLowerCase().replace(/\s+/g, " ");
+      if (pathData.includes("m12-.586v14.5") && pathData.includes("l-4.293 4.293")) {
         return "상승 중입니다.";
       }
 
