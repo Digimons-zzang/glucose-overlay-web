@@ -281,8 +281,7 @@
         const trendSpeech = trendMessage === "안정적으로 유지 중입니다."
           ? " 혈당은 유지 중입니다."
           : trendMessage ? " 혈당이 " + trendMessage : "";
-        const alertSpeech = level.msg ? " " + level.msg : "";
-        speak(numberSpeech + trendSpeech + alertSpeech);
+        speak(numberSpeech + trendSpeech);
       }
       lastKey = level.key;
       lastLabel = reading.label;
