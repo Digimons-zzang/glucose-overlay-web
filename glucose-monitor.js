@@ -173,7 +173,7 @@
       // 경로의 고유한 소수 좌표와 화살촉 구조를 함께 확인해 안정(→)으로 판독한다.
       if (
         (compactPath.includes("m11.58513-1.7921.793") &&
-         compactPath.includes("l3.5-3.5a1100 0-1.414l-3.5-3.5") &&
+         compactPath.includes("l3.5-3.5a110000-1.414l-3.5-3.5") &&
          compactPath.includes("l1.7931.794l811.5a1101002z")) ||
         (/m\s*5\s+12\s*h\s*14/.test(pathData) && /m\s*12\s+5\s+7\s+7\s*-?7\s+7/.test(pathData)) ||
         (/m\s*4\s+12\s*h\s*16/.test(pathData) && /l\s*-?7\s*-?7/.test(pathData) && /l\s*7\s*7/.test(pathData)) ||
