@@ -100,6 +100,18 @@
         const rect = anchor.getBoundingClientRect();
         const nearby = document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
         parts.push("POINT NODES: " + nearby.slice(0, 8).map(el => el.tagName + "#" + el.id + "." + String(el.className || "").slice(0, 100) + " " + (el.getAttribute("aria-label") || "") + " " + (el.getAttribute("title") || "")).join(" | "));
+        const cell = anchor.closest('[col-id="recentGlucose"]') || anchor.closest('[role="gridcell"]');
+        const path = (cell && cell.querySelector("svg path")) || anchor.querySelector?.("svg path") || anchor.parentElement?.querySelector?.("svg path");
+        const d = (path && path.getAttribute("d") || "").toLowerCase().replace(/\\s+/g, " ");
+        const compact = d.replace(/\\s+/g, "");
+        const matchStable = compact.includes("m11.5851-1.7921.793") && compact.includes("l3.5-3.5a110000-1.414l-3.5-3.5") && compact.includes("l1.7931.794l811.5a1101002z");
+        parts.push("TREND PIPELINE");
+        parts.push("anchor=" + anchor.tagName + " class=" + String(anchor.className || ""));
+        parts.push("cell=" + (cell ? cell.tagName + " col-id=" + cell.getAttribute("col-id") : "NOT FOUND"));
+        parts.push("svgPath=" + (path ? "FOUND" : "NOT FOUND"));
+        parts.push("stableSignature=" + matchStable);
+        parts.push("detectTrend()=" + (typeof detectTrend === "function" ? detectTrend(anchor) : "UNAVAILABLE"));
+        parts.push("path d=" + (d || "EMPTY"));
       }
       const report = parts.join("\\n\\n");
       window.__gTrendDiagnostic = report;
