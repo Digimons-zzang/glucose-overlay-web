@@ -160,17 +160,21 @@
       // 최근 혈당 셀의 숫자와 추세 SVG는 같은 gridcell 안에 있다.
       // 주변 DOM 전체를 훑지 않고 해당 셀의 실제 path를 직접 읽는다.
       const glucoseCell = anchor.closest('[col-id="recentGlucose"]') || anchor.closest('[role="gridcell"]');
-      const trendPath = glucoseCell && glucoseCell.querySelector("svg path");
+      // 숫자 요소가 셀 자체/자식 중 어느 쪽으로 선택되더라도 실제 셀의 SVG를 찾는다.
+      const trendPath = (glucoseCell && glucoseCell.querySelector("svg path")) ||
+        anchor.querySelector?.("svg path") ||
+        anchor.parentElement?.querySelector?.("svg path");
       const pathData = (trendPath && trendPath.getAttribute("d") || "").toLowerCase().replace(/\s+/g, " ");
+      const compactPath = pathData.replace(/\s+/g, "");
       if (pathData.includes("m12-.586v14.5") && pathData.includes("l-4.293 4.293")) {
         return "상승 중입니다.";
       }
       // Pasta Connect 실제 진단에서 확인된 원형 테두리 + 오른쪽 화살표 SVG.
       // 경로의 고유한 소수 좌표와 화살촉 구조를 함께 확인해 안정(→)으로 판독한다.
       if (
-        (pathData.includes("m11.585 13-1.792 1.793") &&
-         pathData.includes("l3.5-3.5a1 1 0 0 0 0-1.414l-3.5-3.5") &&
-         pathData.includes("l1.793 1.794l8 11.5a1 1 0 1 0 0 2z")) ||
+        (compactPath.includes("m11.58513-1.7921.793") &&
+         compactPath.includes("l3.5-3.5a1100 0-1.414l-3.5-3.5") &&
+         compactPath.includes("l1.7931.794l811.5a1101002z")) ||
         (/m\s*5\s+12\s*h\s*14/.test(pathData) && /m\s*12\s+5\s+7\s+7\s*-?7\s+7/.test(pathData)) ||
         (/m\s*4\s+12\s*h\s*16/.test(pathData) && /l\s*-?7\s*-?7/.test(pathData) && /l\s*7\s*7/.test(pathData)) ||
         (/m\s*17\s+8\s*l\s*4\s+4/.test(pathData) && /h\s*-?18/.test(pathData))
