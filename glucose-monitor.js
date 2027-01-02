@@ -182,15 +182,15 @@
       if (pathData.includes("m12-.586v14.5") && pathData.includes("l-4.293 4.293")) {
         return "상승 중입니다.";
       }
-      // 실기기에서 확인한 Pasta Connect 원형 아이콘 내부의 위쪽 수직 화살표.
+      // 실기기에서 확인한 Pasta Connect 원형 아이콘 내부의 수직 아래쪽 화살표.
+      // 원본 d 속성의 대문자 L 좌표를 보존해 방향을 구분한다.
+      const rawPath = trendPath && trendPath.getAttribute("d") || "";
       if (
-        pathData.includes("m9 1.585 -1.793-1.792") &&
-        pathData.includes("l3.5 3.5") &&
-        pathData.includes("l3.5-3.5") &&
-        pathData.includes("l-1.794 1.793") &&
-        pathData.includes("l13 8.5")
+        rawPath.includes("m9 1.585-1.793-1.792") &&
+        rawPath.includes("L13 8.5") &&
+        rawPath.includes("L11 8.5")
       ) {
-        return "급상승 중입니다.";
+        return "급하락 중입니다.";
       }
 
       // Pasta Connect 실제 진단에서 확인된 원형 테두리 + 오른쪽 화살표 SVG.
