@@ -83,20 +83,42 @@
 
     const num = document.getElementById("gNum");
     const arrow = document.getElementById("gArrow");
-    // 진단용: 숫자 주변의 원본 DOM 구조를 확인한다.
+    // 모바일 웨일에서는 alert가 표시되지 않을 수 있어 화면 안에 진단 내용을 표시한다.
     arrow.addEventListener("click", event => {
+      event.preventDefault();
       event.stopPropagation();
       const anchor = window.__gReadingElement;
-      if (!anchor) { alert("혈당 숫자 요소를 아직 찾지 못했습니다."); return; }
       const parts = [];
-      let node = anchor;
-      for (let i = 0; i < 5 && node; i++, node = node.parentElement) {
-        const html = node.outerHTML || "";
-        parts.push("LEVEL " + i + " " + node.tagName + "\\n" + html.slice(0, 2200));
+      if (!anchor) {
+        parts.push("혈당 숫자 요소를 아직 찾지 못했습니다.");
+      } else {
+        let node = anchor;
+        for (let i = 0; i < 6 && node; i++, node = node.parentElement) {
+          const attrs = Array.from(node.attributes || []).map(a => a.name + "=" + a.value).join(" ");
+          parts.push("LEVEL " + i + " " + node.tagName + " " + attrs + "\\n" + (node.outerHTML || "").slice(0, 1600));
+        }
+        const rect = anchor.getBoundingClientRect();
+        const nearby = document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        parts.push("POINT NODES: " + nearby.slice(0, 8).map(el => el.tagName + "#" + el.id + "." + String(el.className || "").slice(0, 100) + " " + (el.getAttribute("aria-label") || "") + " " + (el.getAttribute("title") || "")).join(" | "));
       }
       const report = parts.join("\\n\\n");
       window.__gTrendDiagnostic = report;
-      alert("추세 아이콘 진단입니다. 화면을 캡처해 보내주세요.\\n\\n" + report.slice(0, 6500));
+      let box = document.getElementById("gDiagBox");
+      if (!box) {
+        box = document.createElement("pre");
+        box.id = "gDiagBox";
+        box.style.cssText = "position:fixed;left:3vw;top:3vh;width:94vw;max-height:88vh;overflow:auto;white-space:pre-wrap;word-break:break-all;z-index:2147483647;background:#fff;color:#111;border:3px solid #1565c0;border-radius:12px;padding:12px;box-sizing:border-box;font:12px/1.35 monospace";
+        const close = document.createElement("button");
+        close.textContent = "진단창 닫기";
+        close.style.cssText = "position:sticky;top:0;padding:10px;background:#1565c0;color:white;border:0;border-radius:8px;font-weight:bold";
+        close.addEventListener("click", e => { e.stopPropagation(); box.remove(); });
+        box.appendChild(close);
+        const body = document.createElement("div");
+        body.id = "gDiagText";
+        box.appendChild(body);
+        document.body.appendChild(box);
+      }
+      box.querySelector("#gDiagText").textContent = report;
     });
     const status = document.getElementById("gStatus");
     const btn = document.getElementById("gBtn");
