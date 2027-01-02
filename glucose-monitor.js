@@ -115,47 +115,8 @@
       }
       return candidates.length ? candidates[0] : null;
     };
-    // SVG 화살표의 선 끝점 배치를 분석하고, 보조로 접근성 이름도 확인한다.
-    const svgArrowMessage = svg => {
-      try {
-        // 파스타 아이콘은 원 테두리와 화살표가 하나의 path로 합쳐져 있다.
-        // path 전체의 시작점/끝점이 아니라 원 안쪽 화살표 끝점을 찾아 방향을 계산한다.
-        const paths = Array.from(svg.querySelectorAll("path, line, polyline"));
-        const vb = (svg.getAttribute("viewBox") || "0 0 24 24").trim().split(/[ ,]+/).map(Number);
-        const cx = vb.length === 4 ? vb[0] + vb[2] / 2 : 12;
-        const cy = vb.length === 4 ? vb[1] + vb[3] / 2 : 12;
-        let tip = null, best = 0;
-        for (const p of paths) {
-          if (typeof p.getTotalLength !== "function" || typeof p.getPointAtLength !== "function") continue;
-          const len = p.getTotalLength();
-          if (!Number.isFinite(len) || len < 5) continue;
-          const steps = Math.max(80, Math.ceil(len * 5));
-          for (let i = 0; i <= steps; i++) {
-            const q = p.getPointAtLength(len * i / steps);
-            const dx = q.x - cx, dy = q.y - cy;
-            const radius = Math.hypot(dx, dy);
-            // 원 테두리(반지름 약 8)와 가까운 점은 제외한다.
-            // 원 테두리가 화살표 끝점으로 오인되면 방향이 수직/급하락으로 잘못 판정될 수 있다.
-            if (radius > 3 && radius < 6.5 && radius > best) {
-              best = radius;
-              tip = {x:dx, y:dy};
-            }
-          }
-        }
-        if (!tip || best < 4) return null;
-        // SVG 좌표계는 아래쪽이 +Y다. 검출된 화살촉 좌표를 그대로 화면 방향으로 변환한다.
-        // 이전 코드의 180도 반전은 수직 위쪽(↑)을 수직 아래쪽(↓)으로 뒤집는 오류를 만들었다.
-        // SVG 좌표는 아래쪽이 +Y이므로 tip.y를 그대로 넣어야 위쪽 화살표가 -90도(급상승)로 판정된다.
-        const angle = Math.atan2(tip.y, tip.x) * 180 / Math.PI;
-        if (angle >= -22.5 && angle < 22.5) return "안정적으로 유지 중입니다.";
-        if (angle >= -67.5 && angle < -22.5) return "상승 중입니다.";
-        if (angle >= -112.5 && angle < -67.5) return "급상승 중입니다.";
-        if (angle >= 22.5 && angle < 67.5) return "하락 중입니다.";
-        if (angle >= 67.5 && angle < 112.5) return "급하락 중입니다.";
-        if (angle >= 157.5 || angle < -157.5) return "안정적으로 유지 중입니다.";
-        return null;
-      } catch (_) { return null; }
-    };
+    // 접근성/상태 텍스트로만 추세를 판독한다. 원 테두리와 화살표가
+    // 하나의 SVG path인 아이콘은 좌표 추정이 불안정해 위/아래가 뒤집힐 수 있다.
     const detectTrend = anchor => {
       if (!anchor) return null;
       const nodes = [];
@@ -167,7 +128,7 @@
           for (const sibling of root.parentElement.children) if (sibling !== root) nodes.push(sibling);
         }
       }
-      const seen = new Set(), hints = [], svgs = [];
+      const seen = new Set(), hints = [];
       for (const base of nodes) {
         if (!base || seen.has(base)) continue;
         seen.add(base);
@@ -179,7 +140,6 @@
           if (el !== base && (r.width === 0 || r.height === 0 ||
               Math.abs((r.left+r.right)/2-(rect.left+rect.right)/2)>125 ||
               Math.abs((r.top+r.bottom)/2-(rect.top+rect.bottom)/2)>75)) continue;
-          if (el.tagName && el.tagName.toLowerCase()==="svg") svgs.push(el);
           const attrs = ["aria-label","aria-roledescription","title","alt","data-testid","data-direction","data-trend","data-state","class","id","name","role","style"]
             .map(name=>el.getAttribute && el.getAttribute(name)).filter(Boolean);
           if (el.tagName && /^(svg|path|use|img|i)$/i.test(el.tagName)) attrs.push(el.outerHTML || "");
@@ -187,21 +147,12 @@
           if (attrs.length) hints.push(attrs.join(" "));
         }
       }
-      for (const svg of svgs) {
-        const result=svgArrowMessage(svg);
-        if (result) return result;
-      }
-      const text=hints.join(" ").toLowerCase().replace(/[_-]+/g," ");
-      if (/double.?up|rapid.?ly.?rising|rising.?quick|급상승|수직.?상승|빠르게.?상승|arrow up 2/.test(text)) return "급상승 중입니다.";
-      if (/double.?down|rapid.?ly.?falling|falling.?quick|급하락|수직.?하락|빠르게.?하락|arrow down 2/.test(text)) return "급하락 중입니다.";
-      if (/45.?degree.?up|slow.?ly.?rising|rising|up.?right|arrow.?up|trend.?up|상승|우상향/.test(text)) return "상승 중입니다.";
-      if (/45.?degree.?down|slow.?ly.?falling|falling|down.?right|arrow.?down|trend.?down|하락|우하향/.test(text)) return "하락 중입니다.";
-      if (/steady|stable|horizontal|flat|right.?arrow|arrow.?right|trend.?flat|유지|안정|수평/.test(text)) return "안정적으로 유지 중입니다.";
-      if (/↑|⬆|⇧/.test(text)) return "급상승 중입니다.";
-      if (/↓|⬇|⇩/.test(text)) return "급하락 중입니다.";
-      if (/↗/.test(text)) return "상승 중입니다.";
-      if (/↘/.test(text)) return "하락 중입니다.";
-      if (/→|➡|⟶/.test(text)) return "안정적으로 유지 중입니다.";
+      const text = hints.join(" ").toLowerCase().replace(/[_-]+/g," ");
+      if (/↑|⬆|⇧|double.?up|rapid.?ly.?rising|rising.?quick|급상승|수직.?상승|빠르게.?상승|arrow up 2/.test(text)) return "급상승 중입니다.";
+      if (/↓|⬇|⇩|double.?down|rapid.?ly.?falling|falling.?quick|급하락|수직.?하락|빠르게.?하락|arrow down 2/.test(text)) return "급하락 중입니다.";
+      if (/↗|45.?degree.?up|slow.?ly.?rising|rising|up.?right|arrow.?up|trend.?up|상승|우상향/.test(text)) return "상승 중입니다.";
+      if (/↘|45.?degree.?down|slow.?ly.?falling|falling|down.?right|arrow.?down|trend.?down|하락|우하향/.test(text)) return "하락 중입니다.";
+      if (/→|➡|⟶|steady|stable|horizontal|flat|right.?arrow|arrow.?right|trend.?flat|유지|안정|수평/.test(text)) return "안정적으로 유지 중입니다.";
       return null;
     };
 
@@ -220,9 +171,9 @@
       const now = Date.now();
       const trendMessage = detectTrend(reading.element);
       const trendKey = trendMessage || "";
-      const arrowGlyph = trendMessage === "급상승 중입니다." ? "↑" : trendMessage === "상승 중입니다." ? "↗" : trendMessage === "급하락 중입니다." ? "↓" : trendMessage === "하락 중입니다." ? "↘" : "→";
+      const arrowGlyph = trendMessage === "급상승 중입니다." ? "↑" : trendMessage === "상승 중입니다." ? "↗" : trendMessage === "급하락 중입니다." ? "↓" : trendMessage === "하락 중입니다." ? "↘" : "？";
       arrow.textContent = arrowGlyph;
-      arrow.title = trendMessage || "방향 확인 중";
+      arrow.title = trendMessage || "원본 추세 방향 판독 불가";
       updateDesktopTitle(reading.label === "LOW" ? "낮음" : reading.label, arrowGlyph);
       const changed = lastLabel === null || reading.label !== lastLabel || level.key !== lastKey || trendKey !== lastTrend;
       const nightAlertAllowed = CFG.allowLowAtNight && (reading.value <= 90 || (reading.value <= 100 && trendMessage === "급하락 중입니다."));
