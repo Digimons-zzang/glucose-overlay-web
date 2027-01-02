@@ -109,8 +109,9 @@
             const q = p.getPointAtLength(len * i / steps);
             const dx = q.x - cx, dy = q.y - cy;
             const radius = Math.hypot(dx, dy);
-            // 원 테두리(반지름 약 8)는 제외하고 내부 화살표만 분석
-            if (radius > 3 && radius < 7.65 && radius > best) {
+            // 원 테두리(반지름 약 8)와 가까운 점은 제외한다.
+            // 원 테두리가 화살표 끝점으로 오인되면 방향이 수직/급하락으로 잘못 판정될 수 있다.
+            if (radius > 3 && radius < 6.5 && radius > best) {
               best = radius;
               tip = {x:dx, y:dy};
             }
@@ -125,8 +126,7 @@
         if (angle >= 22.5 && angle < 67.5) return "하락 중입니다.";
         if (angle >= 67.5 && angle < 112.5) return "급하락 중입니다.";
         if (angle >= 157.5 || angle < -157.5) return "안정적으로 유지 중입니다.";
-        if (angle >= 112.5 && angle < 157.5) return "급하락 중입니다.";
-        return "상승 중입니다.";
+        return null;
       } catch (_) { return null; }
     };
     const detectTrend = anchor => {
