@@ -234,7 +234,7 @@
       const now = Date.now();
       const trendMessage = detectTrend(reading.element);
       const trendKey = trendMessage || "";
-      const arrowGlyph = trendMessage === "급상승 중입니다." ? "↑" : trendMessage === "상승 중입니다." ? "↗" : trendMessage === "급하락 중입니다." ? "↓" : trendMessage === "하락 중입니다." ? "↘" : "？";
+      const arrowGlyph = trendMessage === "급상승 중입니다." ? "↑" : trendMessage === "상승 중입니다." ? "↗" : trendMessage === "급하락 중입니다." ? "↓" : trendMessage === "하락 중입니다." ? "↘" : trendMessage === "안정적으로 유지 중입니다." ? "→" : "？";
       arrow.textContent = arrowGlyph;
       arrow.title = trendMessage || "원본 추세 방향 판독 불가";
       updateDesktopTitle(reading.label === "LOW" ? "낮음" : reading.label, arrowGlyph);
