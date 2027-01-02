@@ -156,6 +156,16 @@
     // 하나의 SVG path인 아이콘은 좌표 추정이 불안정해 위/아래가 뒤집힐 수 있다.
     const detectTrend = anchor => {
       if (!anchor) return null;
+
+      // 최근 혈당 셀의 숫자와 추세 SVG는 같은 gridcell 안에 있다.
+      // 주변 DOM 전체를 훑지 않고 해당 셀의 실제 path를 직접 읽는다.
+      const glucoseCell = anchor.closest('[col-id="recentGlucose"]') || anchor.closest('[role="gridcell"]');
+      const trendPath = glucoseCell && glucoseCell.querySelector("svg path");
+      const pathData = (trendPath && trendPath.getAttribute("d") || "").toLowerCase().replace(/\\s+/g, " ");
+      if (/m12-\\.586v14\\.5/.test(pathData) && /l-4\\.293\\s+4\\.293/.test(pathData)) {
+        return "상승 중입니다.";
+      }
+
       const nodes = [];
       let root = anchor;
       for (let i = 0; i < 5 && root; i++, root = root.parentElement) {
