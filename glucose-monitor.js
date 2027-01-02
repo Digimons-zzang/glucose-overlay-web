@@ -103,13 +103,18 @@
         parts.push("POINT NODES: " + nearby.slice(0, 8).map(el => el.tagName + "#" + el.id + "." + String(el.className || "").slice(0, 100) + " " + (el.getAttribute("aria-label") || "") + " " + (el.getAttribute("title") || "")).join(" | "));
         const cell = anchor.closest('[col-id="recentGlucose"]') || anchor.closest('[role="gridcell"]');
         const path = (cell && cell.querySelector("svg path")) || anchor.querySelector?.("svg path") || anchor.parentElement?.querySelector?.("svg path");
-        const d = (path && path.getAttribute("d") || "").toLowerCase().replace(/\s+/g, " ");
+        const rawD = path && path.getAttribute("d") || "";
+        const d = rawD.toLowerCase().replace(/\s+/g, " ");
         const compact = d.replace(/\s+/g, "");
+        const matchDown = d.includes("1.585") && d.includes("1.793") && d.includes("l13 8.5") && d.includes("a1 1 0 1 0-2 0z");
         const matchStable = compact.includes("m11.5851-1.7921.793") && compact.includes("l3.5-3.5a110000-1.414l-3.5-3.5") && compact.includes("l1.7931.794l811.5a1101002z");
         parts.push("TREND PIPELINE");
         parts.push("anchor=" + anchor.tagName + " class=" + String(anchor.className || ""));
         parts.push("cell=" + (cell ? cell.tagName + " col-id=" + cell.getAttribute("col-id") : "NOT FOUND"));
         parts.push("svgPath=" + (path ? "FOUND" : "NOT FOUND"));
+        parts.push("build=2027-01-02-down-arrow-check-v2");
+        parts.push("downSignature=" + matchDown);
+        parts.push("raw path d=" + (rawD || "EMPTY"));
         parts.push("stableSignature=" + matchStable);
         parts.push("detectTrend()=" + (typeof detectTrend === "function" ? detectTrend(anchor) : "UNAVAILABLE"));
         parts.push("path d=" + (d || "EMPTY"));
@@ -186,8 +191,10 @@
       // SVG 경로의 절대/상대 명령 문자는 브라우저 직렬화에 따라 달라질 수 있어
       // 소문자로 정규화한 pathData에서 좌표 패턴을 판독한다.
       if (
-        pathData.includes("m9 1.585-1.793-1.792") &&
-        pathData.includes("l13 8.5")
+        pathData.includes("1.585") &&
+        pathData.includes("1.793") &&
+        pathData.includes("l13 8.5") &&
+        pathData.includes("a1 1 0 1 0-2 0z")
       ) {
         return "급하락 중입니다.";
       }
