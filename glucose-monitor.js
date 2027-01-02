@@ -16,10 +16,20 @@
     const isDesktopBrowser = window.matchMedia
       ? window.matchMedia("(min-width: 768px) and (pointer: fine)").matches
       : window.innerWidth >= 768;
+    window.__gDesiredTitle = originalPageTitle;
     const updateDesktopTitle = (label, glyph) => {
       if (!isDesktopBrowser) return;
-      document.title = "혈당 " + label + " " + glyph + " | " + originalPageTitle;
+      window.__gDesiredTitle = "혈당 " + label + " " + glyph + " | " + originalPageTitle;
+      document.title = window.__gDesiredTitle;
     };
+    if (isDesktopBrowser) {
+      clearInterval(window.__gTitleTimer);
+      window.__gTitleTimer = setInterval(() => {
+        if (document.title !== window.__gDesiredTitle) {
+          document.title = window.__gDesiredTitle;
+        }
+      }, 700);
+    }
 
     const LEVELS = [
       { max: 70, key: "very-low", bg: "#b71c1c", fg: "#fff", msg: "지금 혈당은 낮음입니다. 즉시 확인하세요." },
@@ -172,7 +182,7 @@
     };
     const check = force => {
       const reading = readGlucose();
-      if (!reading) { num.textContent = "--"; status.textContent = "혈당값을 찾을 수 없습니다"; if (isDesktopBrowser) document.title = originalPageTitle; syncButton(); return; }
+      if (!reading) { num.textContent = "--"; status.textContent = "혈당값을 찾을 수 없습니다"; if (isDesktopBrowser) { window.__gDesiredTitle = originalPageTitle; document.title = originalPageTitle; } syncButton(); return; }
       num.textContent = reading.label === "LOW" ? "낮음" : reading.label;
       const level = LEVELS.find(x => reading.value < x.max) || LEVELS[LEVELS.length - 1];
       panel.style.background = level.bg;
