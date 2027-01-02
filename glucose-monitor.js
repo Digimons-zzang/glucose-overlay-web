@@ -201,7 +201,7 @@
       if (force || (!muted && changed)) {
         const numberSpeech = reading.label === "낮음" ? "혈당은 낮음입니다." : "현재 혈당은 " + reading.label + "입니다.";
         const alertSpeech = level.msg ? " " + level.msg : "";
-        const trendSpeech = trendMessage ? " 화살표 방향은 " + trendMessage : "";
+        const trendSpeech = trendMessage ? " 현재 혈당이 " + trendMessage : "";
         speak(numberSpeech + alertSpeech + trendSpeech);
       }
       lastKey = level.key;
