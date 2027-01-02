@@ -182,6 +182,17 @@
       if (pathData.includes("m12-.586v14.5") && pathData.includes("l-4.293 4.293")) {
         return "상승 중입니다.";
       }
+      // 실기기에서 확인한 Pasta Connect 원형 아이콘 내부의 위쪽 수직 화살표.
+      if (
+        pathData.includes("m9 1.585 -1.793-1.792") &&
+        pathData.includes("l3.5 3.5") &&
+        pathData.includes("l3.5-3.5") &&
+        pathData.includes("l-1.794 1.793") &&
+        pathData.includes("l13 8.5")
+      ) {
+        return "급상승 중입니다.";
+      }
+
       // Pasta Connect 실제 진단에서 확인된 원형 테두리 + 오른쪽 화살표 SVG.
       // 경로의 고유한 소수 좌표와 화살촉 구조를 함께 확인해 안정(→)으로 판독한다.
       if (
