@@ -83,6 +83,21 @@
 
     const num = document.getElementById("gNum");
     const arrow = document.getElementById("gArrow");
+    // 진단용: 숫자 주변의 원본 DOM 구조를 확인한다.
+    arrow.addEventListener("click", event => {
+      event.stopPropagation();
+      const anchor = window.__gReadingElement;
+      if (!anchor) { alert("혈당 숫자 요소를 아직 찾지 못했습니다."); return; }
+      const parts = [];
+      let node = anchor;
+      for (let i = 0; i < 5 && node; i++, node = node.parentElement) {
+        const html = node.outerHTML || "";
+        parts.push("LEVEL " + i + " " + node.tagName + "\\n" + html.slice(0, 2200));
+      }
+      const report = parts.join("\\n\\n");
+      window.__gTrendDiagnostic = report;
+      alert("추세 아이콘 진단입니다. 화면을 캡처해 보내주세요.\\n\\n" + report.slice(0, 6500));
+    });
     const status = document.getElementById("gStatus");
     const btn = document.getElementById("gBtn");
     const remaining = () => Math.max(0, muteUntil - Date.now());
@@ -163,7 +178,7 @@
     const check = force => {
       const reading = readGlucose();
       if (!reading) { num.textContent = "--"; status.textContent = "혈당값을 찾을 수 없습니다"; if (isDesktopBrowser) { window.__gDesiredTitle = originalPageTitle; document.title = originalPageTitle; } syncButton(); return; }
-      num.textContent = reading.label === "LOW" ? "낮음" : reading.label;
+      window.__gReadingElement = reading.element;\n      num.textContent = reading.label === "LOW" ? "낮음" : reading.label;
       const level = LEVELS.find(x => reading.value < x.max) || LEVELS[LEVELS.length - 1];
       panel.style.background = level.bg;
       panel.style.color = level.fg;
