@@ -277,10 +277,10 @@
       const nightMuted = inNightWindow() && !nightAlertAllowed;
       const muted = remaining() > 0 || nightMuted;
       if (force || (!muted && changed)) {
-        const numberSpeech = reading.label === "낮음" ? "혈당은 낮음입니다." : "현재 혈당은 " + reading.label + "입니다.";
+        const numberSpeech = reading.label === "낮음" ? "지금 혈당은 낮음이고" : reading.label === "400+" ? "지금 혈당은 400 이상이고" : "지금 혈당은 " + reading.label + "이고";
         const trendSpeech = trendMessage === "안정적으로 유지 중입니다."
-          ? " 혈당은 유지 중입니다."
-          : trendMessage ? " 혈당이 " + trendMessage : "";
+          ? " 유지 중입니다."
+          : trendMessage ? " " + trendMessage : " 추세 확인이 필요합니다.";
         speak(numberSpeech + trendSpeech);
       }
       lastKey = level.key;
