@@ -59,16 +59,14 @@
     }
 
     const LEVELS = [
-      { max: 70, key: "very-low", bg: "#b71c1c", fg: "#fff", msg: "지금 혈당은 낮음입니다. 즉시 확인하세요." },
-      { max: 90, key: "low", bg: "#ff5252", fg: "#fff", msg: "지금 혈당은 낮음입니다. 즉시 확인하세요." },
-      { max: 110, key: "lowish", bg: "#ffd54f", fg: "#000", msg: "혈당이 낮은 편입니다." },
+      { max: 70, key: "very-low", bg: "#b71c1c", fg: "#fff", msg: "혈당이 많이 낮아요." },
+      { max: 90, key: "low", bg: "#ff5252", fg: "#fff", msg: "혈당이 낮아요." },
+      { max: 110, key: "lowish", bg: "#ffd54f", fg: "#000", msg: "혈당이 낮아요." },
       { max: 180, key: "normal", bg: "#ffeb3b", fg: "#000", msg: "" },
-      { max: 210, key: "high1", bg: "#ffb74d", fg: "#000", msg: "혈당이 조금 높은 편입니다." },
-      { max: 240, key: "high2", bg: "#ff9800", fg: "#fff", msg: "혈당이 높은 편입니다." },
-      { max: 260, key: "high3", bg: "#f57c00", fg: "#fff", msg: "혈당이 많이 높은 편입니다." },
-      { max: 300, key: "very-high1", bg: "#e53935", fg: "#fff", msg: "혈당이 높습니다." },
-      { max: 350, key: "very-high2", bg: "#c62828", fg: "#fff", msg: "주의가 필요합니다. 혈당을 확인하세요." },
-      { max: Infinity, key: "very-high3", bg: "#8e0000", fg: "#fff", msg: "혈당이 매우 높습니다. 상태를 확인하고 의료진의 지침을 따르세요." }
+      { max: 210, key: "high1", bg: "#ffb74d", fg: "#000", msg: "혈당이 높아요." },
+      { max: 240, key: "high2", bg: "#ff9800", fg: "#fff", msg: "혈당이 높아요." },
+      { max: 250, key: "high3", bg: "#f57c00", fg: "#fff", msg: "혈당이 높아요." },
+      { max: Infinity, key: "very-high1", bg: "#e53935", fg: "#fff", msg: "혈당이 많이 높아요." },
     ];
 
     let muteUntil = 0, lastKey = "", lastLabel = null, lastTrend = "";
@@ -227,9 +225,11 @@
       const muted = remaining() > 0 || nightMuted;
       if (force || (!muted && changed)) {
         const numberSpeech = reading.label === "낮음" ? "혈당은 낮음입니다." : "현재 혈당은 " + reading.label + "입니다.";
+        const trendSpeech = trendMessage === "안정적으로 유지 중입니다."
+          ? " 혈당은 유지 중입니다."
+          : trendMessage ? " 혈당이 " + trendMessage : "";
         const alertSpeech = level.msg ? " " + level.msg : "";
-        const trendSpeech = trendMessage ? " 현재 혈당이 " + trendMessage : "";
-        speak(numberSpeech + alertSpeech + trendSpeech);
+        speak(numberSpeech + trendSpeech + alertSpeech);
       }
       lastKey = level.key;
       lastLabel = reading.label;
