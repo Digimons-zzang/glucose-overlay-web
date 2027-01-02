@@ -106,13 +106,13 @@
         const rawD = path && path.getAttribute("d") || "";
         const d = rawD.toLowerCase().replace(/\s+/g, " ");
         const compact = d.replace(/\s+/g, "");
-        const matchDown = d.includes("1.585") && d.includes("1.793") && d.includes("l13 8.5") && d.includes("a1 1 0 1 0-2 0z");
+        const matchDown = /m9\s*1\.585-?\s*1\.793-?\s*1\.792/.test(d) && /l\s*13\s+8\.5\s*a\s*1\s+1\s+0\s+1\s+0\s*-?2\s+0z/.test(d);
         const matchStable = compact.includes("m11.5851-1.7921.793") && compact.includes("l3.5-3.5a110000-1.414l-3.5-3.5") && compact.includes("l1.7931.794l811.5a1101002z");
         parts.push("TREND PIPELINE");
         parts.push("anchor=" + anchor.tagName + " class=" + String(anchor.className || ""));
         parts.push("cell=" + (cell ? cell.tagName + " col-id=" + cell.getAttribute("col-id") : "NOT FOUND"));
         parts.push("svgPath=" + (path ? "FOUND" : "NOT FOUND"));
-        parts.push("build=2027-01-02-down-arrow-check-v2");
+        parts.push("build=2027-01-02-cross-device-svg-regex-v3");
         parts.push("downSignature=" + matchDown);
         parts.push("raw path d=" + (rawD || "EMPTY"));
         parts.push("stableSignature=" + matchStable);
@@ -190,14 +190,14 @@
       // 실기기 진단에서 확인된 원형 아이콘 내부의 아래쪽 수직 화살표.
       // SVG 경로의 절대/상대 명령 문자는 브라우저 직렬화에 따라 달라질 수 있어
       // 소문자로 정규화한 pathData에서 좌표 패턴을 판독한다.
-      if (
-        pathData.includes("1.585") &&
-        pathData.includes("1.793") &&
-        pathData.includes("l13 8.5") &&
-        pathData.includes("a1 1 0 1 0-2 0z")
-      ) {
-        return "급하락 중입니다.";
-      }
+      // 모바일 웨일에서 실제 확인한 원형 + 수직 하강 아이콘.
+      // SVG 공백, 줄바꿈, 대소문자 정규화 차이에도 대응한다.
+      // 화살촉 직전의 상대 이동(l 13 8.5)과 끝부분 arc가 함께 있어야
+      // 일반 하락(45도)이나 안정(수평) 아이콘으로 오인하지 않는다.
+      const isRapidDownArrow =
+        /m9\s*1\.585-?\s*1\.793-?\s*1\.792/.test(pathData) &&
+        /l\s*13\s+8\.5\s*a\s*1\s+1\s+0\s+1\s+0\s*-?2\s+0z/.test(pathData);
+      if (isRapidDownArrow) return "급하락 중입니다.";
 
       // Pasta Connect 실제 진단에서 확인된 원형 테두리 + 오른쪽 화살표 SVG.
       // 경로의 고유한 소수 좌표와 화살촉 구조를 함께 확인해 안정(→)으로 판독한다.
