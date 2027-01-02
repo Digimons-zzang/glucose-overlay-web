@@ -165,6 +165,15 @@
       if (pathData.includes("m12-.586v14.5") && pathData.includes("l-4.293 4.293")) {
         return "상승 중입니다.";
       }
+      // 수평(유지) 화살표: SVG path의 가로축 몸통과 오른쪽 화살촉 조합을 판독한다.
+      // Pasta 화면의 아이콘이 문자/aria-label 없이 SVG로만 제공되는 경우를 보완한다.
+      if (
+        (/m\\s*5\\s+12\\s*h\\s*14/.test(pathData) && /m\\s*12\\s+5\\s+7\\s+7\\s*-?7\\s+7/.test(pathData)) ||
+        (/m\\s*4\\s+12\\s*h\\s*16/.test(pathData) && /l\\s*-?7\\s*-?7/.test(pathData) && /l\\s*7\\s*7/.test(pathData)) ||
+        (/m\\s*17\\s+8\\s*l\\s*4\\s+4/.test(pathData) && /h\\s*-?18/.test(pathData))
+      ) {
+        return "안정적으로 유지 중입니다.";
+      }
 
       const nodes = [];
       let root = anchor;
