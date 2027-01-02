@@ -112,7 +112,8 @@
         parts.push("anchor=" + anchor.tagName + " class=" + String(anchor.className || ""));
         parts.push("cell=" + (cell ? cell.tagName + " col-id=" + cell.getAttribute("col-id") : "NOT FOUND"));
         parts.push("svgPath=" + (path ? "FOUND" : "NOT FOUND"));
-        parts.push("build=2027-01-02-cross-device-svg-regex-v3");
+        parts.push("build=2027-01-03-rapid-up-signature-fix-v1");
+        parts.push("rapidUpSignature=" + (compact.includes("m11-1.5861.7931.793") && compact.includes("l1110.914v16.5")));
         parts.push("downSignature=" + matchDown);
         parts.push("raw path d=" + (rawD || "EMPTY"));
         parts.push("stableSignature=" + matchStable);
@@ -184,6 +185,11 @@
         anchor.parentElement?.querySelector?.("svg path");
       const pathData = (trendPath && trendPath.getAttribute("d") || "").toLowerCase().replace(/\s+/g, " ");
       const compactPath = pathData.replace(/\s+/g, "");
+      // 파스타 실제 SVG의 수직 상승(급상승) 화살표. 이전 시그니처의 첫 좌표가 잘못되어 급하락으로 오인될 수 있어 실기기 확인값으로 교정.
+      const isRapidUpArrow =
+        compactPath.includes("m11-1.5861.7931.793") &&
+        compactPath.includes("l1110.914v16.5");
+      if (isRapidUpArrow) return "급상승 중입니다.";
       if (pathData.includes("m12-.586v14.5") && pathData.includes("l-4.293 4.293")) {
         return "상승 중입니다.";
       }
