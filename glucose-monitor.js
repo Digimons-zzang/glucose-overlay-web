@@ -221,7 +221,7 @@
       arrow.title = trendMessage || "방향 확인 중";
       updateDesktopTitle(reading.label === "LOW" ? "낮음" : reading.label, arrowGlyph);
       const changed = lastLabel === null || reading.label !== lastLabel || level.key !== lastKey || trendKey !== lastTrend;
-      const nightMuted = inNightWindow() && !(CFG.allowLowAtNight && (level.key === "very-low" || level.key === "low"));
+      const nightMuted = inNightWindow() && !(CFG.allowLowAtNight && reading.value <= 90);
       const muted = remaining() > 0 || nightMuted;
       if (force || (!muted && changed)) {
         const numberSpeech = reading.label === "낮음" ? "혈당은 낮음입니다." : "현재 혈당은 " + reading.label + "입니다.";
