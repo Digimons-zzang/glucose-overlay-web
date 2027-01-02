@@ -11,6 +11,16 @@
     if ("speechSynthesis" in window) speechSynthesis.cancel();
 
     const CFG = { pollMs: 5000, muteMinutes: 30, nightStart: 23, nightEnd: 7, allowLowAtNight: true };
+    const originalPageTitle = window.__gOriginalPageTitle || document.title || "Pasta";
+    window.__gOriginalPageTitle = originalPageTitle;
+    const isDesktopBrowser = window.matchMedia
+      ? window.matchMedia("(min-width: 768px) and (pointer: fine)").matches
+      : window.innerWidth >= 768;
+    const updateDesktopTitle = (label, glyph) => {
+      if (!isDesktopBrowser) return;
+      document.title = "혈당 " + label + " " + glyph + " | " + originalPageTitle;
+    };
+
     const LEVELS = [
       { max: 70, key: "very-low", bg: "#b71c1c", fg: "#fff", msg: "지금 혈당은 낮음입니다. 즉시 확인하세요." },
       { max: 90, key: "low", bg: "#ff5252", fg: "#fff", msg: "지금 혈당은 낮음입니다. 즉시 확인하세요." },
@@ -162,7 +172,7 @@
     };
     const check = force => {
       const reading = readGlucose();
-      if (!reading) { num.textContent = "--"; status.textContent = "혈당값을 찾을 수 없습니다"; syncButton(); return; }
+      if (!reading) { num.textContent = "--"; status.textContent = "혈당값을 찾을 수 없습니다"; if (isDesktopBrowser) document.title = originalPageTitle; syncButton(); return; }
       num.textContent = reading.label === "LOW" ? "낮음" : reading.label;
       const level = LEVELS.find(x => reading.value < x.max) || LEVELS[LEVELS.length - 1];
       panel.style.background = level.bg;
@@ -174,6 +184,7 @@
       const arrowGlyph = trendMessage === "급상승 중입니다." ? "↑" : trendMessage === "상승 중입니다." ? "↗" : trendMessage === "급하락 중입니다." ? "↓" : trendMessage === "하락 중입니다." ? "↘" : "→";
       arrow.textContent = arrowGlyph;
       arrow.title = trendMessage || "방향 확인 중";
+      updateDesktopTitle(reading.label === "LOW" ? "낮음" : reading.label, arrowGlyph);
       const changed = lastLabel === null || reading.label !== lastLabel || level.key !== lastKey || trendKey !== lastTrend;
       const nightMuted = inNightWindow() && !(CFG.allowLowAtNight && (level.key === "very-low" || level.key === "low"));
       const muted = remaining() > 0 || nightMuted;
