@@ -187,8 +187,7 @@
       // 소문자로 정규화한 pathData에서 좌표 패턴을 판독한다.
       if (
         pathData.includes("m9 1.585-1.793-1.792") &&
-        pathData.includes("l13 8.5") &&
-        pathData.includes("l11 8.5")
+        pathData.includes("l13 8.5")
       ) {
         return "급하락 중입니다.";
       }
