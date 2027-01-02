@@ -182,13 +182,13 @@
       if (pathData.includes("m12-.586v14.5") && pathData.includes("l-4.293 4.293")) {
         return "상승 중입니다.";
       }
-      // 실기기에서 확인한 Pasta Connect 원형 아이콘 내부의 수직 아래쪽 화살표.
-      // 원본 d 속성의 대문자 L 좌표를 보존해 방향을 구분한다.
-      const rawPath = trendPath && trendPath.getAttribute("d") || "";
+      // 실기기 진단에서 확인된 원형 아이콘 내부의 아래쪽 수직 화살표.
+      // SVG 경로의 절대/상대 명령 문자는 브라우저 직렬화에 따라 달라질 수 있어
+      // 소문자로 정규화한 pathData에서 좌표 패턴을 판독한다.
       if (
-        rawPath.includes("m9 1.585-1.793-1.792") &&
-        rawPath.includes("L13 8.5") &&
-        rawPath.includes("L11 8.5")
+        pathData.includes("m9 1.585-1.793-1.792") &&
+        pathData.includes("l13 8.5") &&
+        pathData.includes("l11 8.5")
       ) {
         return "급하락 중입니다.";
       }
