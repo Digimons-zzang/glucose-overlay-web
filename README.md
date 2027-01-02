@@ -9,7 +9,7 @@
 3. URL 주소를 아래 한 줄로 교체하고 저장합니다.
 
 ```javascript
-javascript:(()=>{let s=document.createElement('script');s.src='https://raw.githubusercontent.com/Digimons-zzang/glucose-overlay-web/main/glucose-monitor.js?v=20270102-restore1';document.head.appendChild(s)})()
+javascript:(()=>{let s=document.createElement('script');s.src='https://raw.githubusercontent.com/Digimons-zzang/glucose-overlay-web/main/glucose-monitor.js?v=20270103-rapid-up-fix1';document.head.appendChild(s)})()
 ```
 
 4. 혈당 정보를 표시하는 웹페이지를 연 뒤 해당 북마크를 실행합니다.
