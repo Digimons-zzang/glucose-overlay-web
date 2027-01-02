@@ -271,6 +271,9 @@
       const arrowGlyph = trendMessage === "급상승 중입니다." ? "↑" : trendMessage === "상승 중입니다." ? "↗" : trendMessage === "급하락 중입니다." ? "↓" : trendMessage === "하락 중입니다." ? "↘" : trendMessage === "안정적으로 유지 중입니다." ? "→" : "？";
       arrow.textContent = arrowGlyph;
       arrow.title = trendMessage || "원본 추세 방향 판독 불가";
+      // 접근성 진단에서도 실제 표시 화살표와 판독 결과가 함께 읽히도록 갱신한다.
+      arrow.setAttribute("aria-label", "혈당 추세 화살표 " + arrowGlyph + " " + (trendMessage || "방향 판독 불가"));
+      arrow.setAttribute("data-trend", trendMessage || "unknown");
       updateDesktopTitle(reading.label === "LOW" ? "낮음" : reading.label, arrowGlyph);
       const changed = lastLabel === null || reading.label !== lastLabel || level.key !== lastKey || trendKey !== lastTrend;
       const nightAlertAllowed = CFG.allowLowAtNight && (reading.value <= 90 || (reading.value <= 100 && trendMessage === "급하락 중입니다."));
